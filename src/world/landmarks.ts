@@ -330,6 +330,173 @@ function beffroi(c: City) {
   k.done();
 }
 
+
+// ------------------------------------------------------------------ street features
+/** Moored boat, its length along z (`alongZ`) or along x. */
+function boat(k: Kit, c: City, x: number, z: number, len: number, alongZ: boolean) {
+  const hull = std(c.rnd() < 0.7 ? 0xf0ede6 : 0x1f4f8a, { roughness: 0.5 }), deck = std(c.rnd() < 0.5 ? 0xf0ede6 : 0x8a6a48);
+  const [w, d] = alongZ ? [2.3, len] : [len, 2.3];
+  k.box(hull, x, -1.5, z, w, 1.3, d);
+  k.box(deck, x, -0.2, z, alongZ ? 1.5 : len * 0.35, 0.8, alongZ ? len * 0.35 : 1.5);
+  if (c.rnd() < 0.6) k.add(std(0xdddddd, { metalness: 0.5 }), new THREE.CylinderGeometry(0.05, 0.07, 10, 5), x, 4.8, z);
+}
+/** Railing the players cannot climb over: drawn at 1.05 m, solid up to 1.6 m. Runs along x or along z. */
+function rail(k: Kit, m: THREE.Material, x0: number, z0: number, x1: number, z1: number) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, lx = Math.abs(x1 - x0) || 0.08, lz = Math.abs(z1 - z0) || 0.08;
+  k.box(m, cx, 1, cz, lx, 0.06, lz);
+  for (let t = 0; t <= 1.001; t += 2.5 / Math.max(lx, lz)) k.box(m, x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, 0.08, 1.05, 0.08);
+  ctx.physics.addStaticBox(cx, 0.8, cz, lx / 2, 0.8, lz / 2);
+}
+
+/**
+ * Marseille's quay: the harbour water runs along the eastern side of the street, boats moored along it. One jetty,
+ * hidden between two boats, leads to a long pontoon out in the water that ends on the place, behind the police line;
+ * a short spur off the pontoon hides a stash of fireworks.
+ */
+function ponton(c: City) {
+  const k = new Kit(c), F = L.FACADE_X, W = L.WATER_W, P = L.PONTOON, J = P.jettyZ, N = L.AVE_START + 6, S = L.PLACE_Z0;
+  const stone = std(0xc9bea8), wood = std(0x7a5a3c, { roughness: 0.9 }), iron = std(0x2b3a3a, { metalness: 0.6, roughness: 0.5 });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, N - S).rotateX(-Math.PI / 2), std(0x1d4d60, { roughness: 0.06, metalness: 0.5 }));
+  water.position.set(F + W / 2, -1.2, (N + S) / 2); c.root.add(water);
+  k.box(stone, F + 0.25, -1.6, (N + S) / 2, 0.5, 1.72, N - S); // quay wall
+  k.box(stone, F + W / 2, -1.6, S - 0.25, W, 1.6, 0.5); // edge of the place
+  const x0 = F + P.dx0, x1 = F + P.dx1, end = J + 20;
+  // the railings, open at the jetty and at the pontoon's end
+  rail(k, iron, F + 0.2, N, F + 0.2, J + 2); rail(k, iron, F + 0.2, J - 2, F + 0.2, S);
+  rail(k, iron, F, S - 0.2, x0, S - 0.2); rail(k, iron, x1, S - 0.2, F + W, S - 0.2);
+  // jetty and pontoon (boards just above the street level, so that the slab carries them)
+  k.box(wood, (F + x0) / 2, -0.25, J, x0 - F, 0.3, 4);
+  rail(k, wood, F + 0.4, J + 2, x0, J + 2); rail(k, wood, F + 0.4, J - 2, x0, J - 2);
+  k.box(wood, (x0 + x1) / 2, -0.25, (end + S) / 2, x1 - x0, 0.3, end - S);
+  rail(k, wood, x0, end, x0, J + 2); rail(k, wood, x0, J - 2, x0, S); rail(k, wood, x0, end, x1, end);
+  // spur with the stash
+  const sz = -90, sx = F + 20;
+  rail(k, wood, x1, end, x1, sz + 2); rail(k, wood, x1, sz - 2, x1, S);
+  k.box(wood, (x1 + sx) / 2, -0.25, sz, sx - x1, 0.3, 4);
+  rail(k, wood, x1, sz + 2, sx, sz + 2); rail(k, wood, x1, sz - 2, sx, sz - 2); rail(k, wood, sx, sz + 2, sx, sz - 2);
+  for (const [dx, kind] of [[-1.2, 'mortier'], [-2.6, 'fusee'], [-4, 'fumigene']] as const) c.pickupSpots.push({ x: sx + dx, y: 0.25, z: sz, kind });
+  L.PATHS.push({ x0: x1, x1: sx, z0: sz - 2, z1: sz + 2 });
+  // boats: along the quay (two of them hide the jetty), along both sides of the pontoon
+  for (let z = N - 6; z > S + 6; z -= 9) if (Math.abs(z - J) > 4) boat(k, c, F + 3.2, z, 6 + c.rnd() * 2, true);
+  for (let z = end - 4; z > S + 4; z -= 4.2) if (Math.abs(z - sz) > 4) boat(k, c, x1 + 3 + c.rnd() * 2, z, 6 + c.rnd() * 3, false);
+  for (const z of [J + 6, J - 6]) boat(k, c, F + 4, z, 7, true);
+  k.done();
+}
+
+/** Lyon's traboules: cobbled floors in the lane and the passages, lanterns, a sign over each passage, a few things to throw. */
+function traboules(c: City) {
+  const k = new Kit(c), F = L.FACADE_X, x1 = -F - L.BLOCK_D, x0 = x1 - L.LANE_W, cob = T.cobbles();
+  const floor = std(0xb9a58a, { map: cob.map, normalMap: cob.normal });
+  const flat = (xa: number, xb: number, za: number, zb: number) => k.add(floor, new THREE.PlaneGeometry(xb - xa, zb - za).rotateX(-Math.PI / 2), (xa + xb) / 2, 0.01, (za + zb) / 2);
+  flat(x0, x1, L.PLACE_Z0, L.AVE_START);
+  const lantern = glow(c, std(0xffd28a, { emissive: 0xffb050 })), sign = std(0xffffff, { map: T.signTexture('TRABOULE', '#3a2a1c', '#f1d9a8', 256, 64) });
+  for (const z of L.TRABOULES) {
+    flat(x1, -F, z - 1.5, z + 1.5);
+    k.add(sign, new THREE.PlaneGeometry(2.4, 0.6).rotateY(Math.PI / 2), -F + 0.2, 4.3, z);
+    k.add(lantern, new THREE.SphereGeometry(0.2, 8, 6), x1 + 0.3, 3, z);
+  }
+  for (let z = L.AVE_START - 10; z > L.PLACE_Z0; z -= 22) k.add(lantern, new THREE.SphereGeometry(0.2, 8, 6), x0 + 0.3, 3.2, z);
+  for (let z = 10; z > -190; z -= 25) c.pickupSpots.push({ x: x0 + 1 + c.rnd() * 3, y: 0.2, z, kind: c.rnd() < 0.5 ? 'pave' : 'bouteille' });
+  k.done();
+}
+
+/** Paris: green newspaper kiosks on the wide sidewalks, between the plane trees. */
+function kiosques(c: City) {
+  const k = new Kit(c), green = std(0x2f4a36, { roughness: 0.6 }), x = L.FACADE_X - 5;
+  for (const [s, z] of [[-1, 12.5], [-1, -114], [1, -41.5], [1, -122.5]]) {
+    k.add(green, new THREE.CylinderGeometry(1.4, 1.4, 2.6, 6), s * x, 1.42, z);
+    k.add(green, new THREE.CylinderGeometry(0.2, 1.7, 1, 6), s * x, 3.2, z);
+    ctx.physics.addStaticCylinder(s * x, 1.42, z, 1.3, 1.4);
+    c.circles.push({ x: s * x, z, r: 1.7 });
+  }
+  k.done();
+}
+
+/**
+ * Bordeaux's tram crosses the march along the cross street every 40 s, bell first. It knocks down whoever stands on the
+ * rails (the host does it for the crowd, each player for himself).
+ */
+function tram(c: City) {
+  const Z = (L.CROSS_Z0 + L.CROSS_Z1) / 2, X = L.CROSS_HALF_X + 32, LEN = 30, PERIOD = 40, RUN = 13;
+  const k = new Kit(c), steel = std(0x8a8f94, { metalness: 0.8, roughness: 0.3 });
+  for (const dz of [-0.72, 0.72]) k.box(steel, 0, 0, Z + dz, 2 * X, 0.04, 0.1);
+  k.done();
+  const g = new THREE.Group(), body = std(0xd9d6cc, { roughness: 0.4, metalness: 0.2 }), dark = glow(c, std(0x1d2228, { roughness: 0.2, emissive: 0xffd99a })); // lit windows
+  const red = std(0x7a1830), light = glow(c, std(0xfff4d0, { emissive: 0xfff4d0 }));
+  const part = (m: THREE.Material, x: number, y: number, w: number, h: number, d: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, 0); o.castShadow = true; g.add(o); };
+  part(body, 0, 1.95, LEN, 3, 2.65); part(dark, 0, 2.2, LEN - 0.6, 1.1, 2.7); part(red, 0, 0.75, LEN, 0.3, 2.68); part(body, 0, 3.6, LEN - 8, 0.3, 1.6);
+  for (const s of [-1, 1]) part(light, s * (LEN / 2 + 0.01), 1.2, 0.05, 0.25, 1.8);
+  g.position.set(0, 0, Z); g.visible = false; c.root.add(g);
+  const host = () => !ctx.net.isClient;
+  let pass = -1, rang = -1, hitMe = -1;
+  c.tickers.push((time) => {
+    const n = Math.floor(time / PERIOD), t = time - n * PERIOD, dir = n % 2 ? -1 : 1;
+    if (t > PERIOD - 4 && rang !== n) { rang = n; ctx.audio.whistle(new THREE.Vector3(-dir * L.CROSS_HALF_X, 2, Z)); ctx.hud.prompt('Un tram arrive !', 3); }
+    g.visible = t < RUN;
+    if (!g.visible) return;
+    if (pass !== n) { pass = n; ctx.audio.whistle(new THREE.Vector3(-dir * L.CROSS_HALF_X, 2, Z)); }
+    const x = dir * (-X + 2 * X * t / RUN); g.position.x = x;
+    const on = (p: THREE.Vector3) => Math.abs(p.z - Z) < 1.9 && Math.abs(p.x - x) < LEN / 2 + 0.6;
+    const hit = (p: THREE.Vector3) => ({ amount: 55, zone: 'torso' as const, type: 'blast' as const, dir: new THREE.Vector3(dir, 0.5, Math.sign(p.z - Z) || 1).normalize(),
+      point: p.clone(), force: 9, by: null, fromCamp: 'none' as const });
+    const me = ctx.player;
+    if (me.alive && hitMe !== n && on(me.pos)) { hitMe = n; me.takeHit(hit(me.pos)); ctx.audio.impact('metal', me.pos); }
+    if (host()) for (const p of ctx.crowd.all) if (p.standing && on(p.pos)) p.takeHit(hit(p.pos));
+  });
+}
+
+/** Toulouse: brick arcades along both sidewalks, cover from the shots. */
+function arcades(c: City) {
+  const k = new Kit(c), brick = std(0xb8654e), F = L.FACADE_X, px = F - 2.6;
+  for (const s of [-1, 1]) {
+    for (let z = L.AVE_START - 2; z > L.AVE_END + 1; z -= 4) {
+      if (L.nearCross(z, 1.5) || L.underWalkway(s * px, z, 1)) continue;
+      k.solid(brick, s * px, 0.12, z, 0.6, 4.3, 0.6);
+    }
+    for (const [z0, z1] of L.map.cross ? [[L.CROSS_Z0, L.AVE_START], [L.AVE_END, L.CROSS_Z1]] : [[L.AVE_END, L.AVE_START]]) {
+      k.box(brick, s * (F - 1.45), 4.42, (z0 + z1) / 2, 2.9, 0.4, z1 - z0);
+      ctx.physics.addStaticBox(s * (F - 1.45), 4.62, (z0 + z1) / 2, 1.45, 0.2, (z1 - z0) / 2);
+    }
+  }
+  k.done();
+}
+
+/** Lille in December: wooden chalets and a big wheel on the Grand'Place, garlands of lights over the street. */
+function noel(c: City) {
+  const k = new Kit(c), wood = std(0x8a5a36, { roughness: 0.9 }), snow = std(0xf2f2f0), bulbs = glow(c, std(0xffe2a0, { emissive: 0xffc860 }));
+  const keep = [[-28, -240], [28, -256], [-30, -282], [34, -230], [-20, -232], [24, -262], [-34, -276], [30, -220]];
+  const chalet = (x: number, z: number) => {
+    if (keep.some(([a, b]) => Math.hypot(a - x, b - z) < 4.5) || Math.hypot(x, z - L.OBJECTIVE.z) < L.OBJECTIVE.r) return;
+    k.solid(wood, x, 0, z, 3.2, 2.4, 2.4);
+    k.add(snow, new THREE.CylinderGeometry(1.75, 1.75, 3.5, 3, 1).rotateZ(Math.PI / 2).scale(1, 0.55, 1), x, 2.8, z);
+    k.add(bulbs, new THREE.BoxGeometry(3.3, 0.08, 0.08), x, 2.35, z + 1.25);
+  };
+  for (let x = -46; x <= 46; x += 4.6) if (Math.abs(x) > 8) { chalet(x, -268); chalet(x, -278); }
+  for (let z = -212; z > -255; z -= 5) { chalet(-46, z); chalet(46, z); }
+  // garlands across the street
+  for (let z = L.AVE_START - 8; z > L.AVE_END; z -= 16) k.add(bulbs, new THREE.CylinderGeometry(0.05, 0.05, 2 * L.FACADE_X, 4).rotateZ(Math.PI / 2), 0, 7.5, z);
+  k.done();
+  // the big wheel, turning slowly
+  const W = new THREE.Group(), R = 13, steel = std(0xe8e8ea, { metalness: 0.6, roughness: 0.4 }), X = 36, Z = -284, Y = R + 3;
+  const wheel = new THREE.Group(); wheel.position.y = Y; W.add(wheel);
+  for (const dz of [-0.9, 0.9]) { const r = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 6, 48), steel); r.position.z = dz; wheel.add(r); }
+  const cols = [0xc8202f, 0x1d3b8f, 0xf2c14e, 0x2f8a4a];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, sp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, R, 4), steel);
+    sp.position.set(Math.cos(a) * R / 2, Math.sin(a) * R / 2, 0); sp.rotation.z = a - Math.PI / 2; wheel.add(sp);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 1.6), std(cols[i % 4])); cab.position.set(Math.cos(a) * R, Math.sin(a) * R - 1.2, 0); wheel.add(cab);
+  }
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R + 0.3, 0.12, 4, 64), bulbs));
+  for (const s of [-1, 1]) for (const dz of [-1.6, 1.6]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, Y / Math.cos(0.32), 6), steel);
+    leg.position.set(s * Math.tan(0.32) * Y / 2, Y / 2, dz); leg.rotation.z = s * 0.32; W.add(leg);
+  }
+  W.position.set(X, 0, Z); W.traverse((o) => { o.castShadow = true; }); c.root.add(W);
+  ctx.physics.addStaticBox(X, 2, Z, Math.tan(0.32) * Y + 0.5, 2, 2);
+  c.boxes.push({ x: X, z: Z, hx: Math.tan(0.32) * Y + 1, hz: 2.4 });
+  c.tickers.push((time) => { wheel.rotation.z = time * 0.08; wheel.children.forEach((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.BoxGeometry) o.rotation.z = -time * 0.08; }); });
+}
+
 export const LANDMARKS: Record<string, Landmark> = {
   arc: { build: arc }, eiffel: { build: eiffel },
   vieuxport: { gap: Infinity, build: vieuxport }, garde: { build: garde },
@@ -337,4 +504,5 @@ export const LANDMARKS: Record<string, Landmark> = {
   bourse: { gap: 50, build: bourse }, miroir: { build: miroir }, graces: { build: graces },
   capitole: { gap: 52, build: capitole }, croix: { build: croix }, sernin: { build: sernin },
   deesse: { build: deesse }, beffroi: { build: beffroi },
+  ponton: { build: ponton }, traboules: { build: traboules }, kiosques: { build: kiosques }, tram: { build: tram }, arcades: { build: arcades }, noel: { build: noel },
 };

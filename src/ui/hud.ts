@@ -170,6 +170,8 @@ export class Hud {
     g.fillStyle = '#3a3a3e';
     for (const r of L.WALKABLE) g.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0);
     g.fillStyle = '#4a4a4f'; g.fillRect(-L.ROAD_HALF, L.AVE_END, L.ROAD_HALF * 2, L.AVE_START - L.AVE_END);
+    g.fillStyle = '#6b5a3a'; // pontoons, traboules
+    for (const r of L.PATHS) g.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0);
     // objective
     g.strokeStyle = ctx.camp === 'protest' ? '#f2c14e' : '#7aa0ff'; g.lineWidth = 1.2;
     g.beginPath(); g.arc(L.OBJECTIVE.x, L.OBJECTIVE.z, L.OBJECTIVE.r, 0, Math.PI * 2); g.stroke();

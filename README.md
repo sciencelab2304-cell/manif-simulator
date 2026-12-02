@@ -149,7 +149,7 @@ ou tenir la place 10 minutes (si 12 manifestants l'envahissent, c'est perdu). Le
 Tout est sauvegardé dans le navigateur (`localStorage`, clé `manif-progress-v1`) ; « Réinitialiser la progression » dans les Réglages remet tout à zéro.
 
 - **Pavés d'or** (la monnaie, affichée en haut du menu) : gagnés en fin de partie (participation, victoire, éliminations, coups au but, interpellations, survie), avec les défis et à chaque niveau.
-- **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Lyon au niveau 2, Bordeaux au 3, Toulouse au 4, Lille au 5).
+- **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Lyon au niveau 3, Bordeaux au 5, Toulouse au 7, Lille au 10).
 - **Boutique** : tenues, têtes (casques, mais aussi haut-de-forme, sombrero, couronne, perruque afro, bicorne…), visage (lunettes, moustache, nez de clown), dos (cape, ailes d'ange, bouée canard) et skins d'armes séparés pour chaque camp (visibles par les autres joueurs en ligne), et 5 améliorations permanentes à 5 paliers, au prix croissant (munitions de départ, chargeurs, vie max, rechargement, résistance). Dans la foule, quelques manifestants (environ 8 %) viennent aussi déguisés.
 - **En ligne** : les améliorations sont plafonnées au palier 2 ; l'hôte peut cocher « partie équilibrée » pour les couper.
 - **Défis** : 3 quotidiens (renouvelés à minuit), 3 de la semaine (le lundi) et des succès permanents ; la récompense se récupère dans l'écran « Défis ».
@@ -160,15 +160,15 @@ Même histoire sur chaque carte : le cortège descend une rue vers une place ten
 
 | Ville | Parcours et monuments | Débloquée |
 |---|---|---|
-| Paris | avenue des Champs-Élysées jusqu'à la place de l'Étoile : Arc de Triomphe (on passe sous l'arche), tour Eiffel au loin, dorée la nuit ; 16h30 | d'emblée |
-| Marseille | la Canebière jusqu'au Vieux-Port : quais, bateaux, ombrière miroir, Notre-Dame de la Garde sur sa colline ; 17h30 | d'emblée |
-| Lyon | rue de la République jusqu'à la place Bellecour (sol rouge) : Louis XIV à cheval, basilique de Fourvière et tour métallique ; 18h36 | niveau 2 |
-| Bordeaux | cours du Chapeau-Rouge jusqu'à la place de la Bourse : palais de la Bourse, fontaine des Trois Grâces, miroir d'eau ; de nuit, 21h | niveau 3 |
-| Toulouse | rue d'Alsace-Lorraine jusqu'à la place du Capitole : façade de brique rose et colonnes, croix occitane au sol, clocher de Saint-Sernin ; 18h | niveau 4 |
-| Lille | rue Faidherbe jusqu'à la Grand'Place : colonne de la Déesse, beffroi ; 17h | niveau 5 |
+| Paris | avenue des Champs-Élysées toute droite, sans rue transversale, immeubles haussmanniens, deux rangées d'arbres, kiosques ; place de l'Étoile : Arc de Triomphe (on passe sous l'arche), tour Eiffel au loin ; 16h30 | d'emblée |
+| Marseille | quai du Port : l'eau et les bateaux à la place des immeubles de droite ; un ponton caché le long du quai (on y descend par une passerelle, avec un recoin de munitions) mène derrière les CRS ; Vieux-Port, Notre-Dame de la Garde ; 17h30 | d'emblée |
+| Lyon | rue de la République, étroite et piétonne ; des traboules traversent les immeubles de gauche vers une ruelle parallèle qui débouche sur Bellecour (sol rouge, Louis XIV à cheval), Fourvière ; 18h36 | niveau 3 |
+| Bordeaux | cours du Chapeau-Rouge coupé par une rue où passe un tram toutes les 40 s (cloche et alerte avant ; il renverse ceux qui restent sur les rails), passerelles ; place de la Bourse, Trois Grâces, miroir d'eau ; de nuit, 21h | niveau 5 |
+| Toulouse | rue d'Alsace-Lorraine en brique rose, arcades le long des trottoirs pour s'abriter, rue transversale ; Capitole, croix occitane au sol, Saint-Sernin ; 18h | niveau 7 |
+| Lille | rue Faidherbe avec passerelles et rue transversale ; Grand'Place en marché de Noël (chalets, guirlandes, grande roue), colonne de la Déesse, beffroi ; 17h | niveau 10 |
 
 Les monuments sont dans `src/world/landmarks.ts` : sur la place (solides, la foule les contourne), fermant la place (ils remplacent les façades du fond) ou à l'horizon (sans brouillard, pour rester visibles au-dessus des toits). Chaque carte liste les siens dans `maps.ts`.
-Les largeurs de rue, hauteurs d'immeubles, couleurs (façades, toits, sol de la place) et heure de départ viennent de `src/world/maps.ts` ; `layout.ts` (`setMap`) et `city.ts` placent tout en fonction de ces largeurs.
+Les largeurs de rue, hauteurs d'immeubles, couleurs (façades, toits, sol de la place), heure de départ et forme du parcours (rue transversale, passerelles, quai, traboules) viennent de `src/world/maps.ts` ; `layout.ts` (`setMap`) et `city.ts` placent tout en fonction de ces largeurs.
 
 ## Commandes
 

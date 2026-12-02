@@ -39,21 +39,43 @@ export const NO_GO = 10;
 export const DECK_Y = 3;
 export const DECK_W = 2.2; // from the facade
 export const STAIR_W = 1.3;
-export const WALKWAYS = [{ side: -1, z0: -102, z1: -134 }, { side: 1, z0: -106, z1: -138 }, { side: 1, z0: -190, z1: -158 }];
+export let WALKWAYS: { side: number; z0: number; z1: number }[] = [];
 export const underWalkway = (x: number, z: number, margin = 0) => WALKWAYS.some((w) => Math.sign(x) === w.side
   && Math.abs(x) > FACADE_X - DECK_W - margin && z > Math.min(w.z0, w.z1) - margin && z < Math.max(w.z0, w.z1) + margin);
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number } // x0<x1, z0<z1
 
 export const WALKABLE: Rect[] = [];
+/** Routes only players take (pontoons, traboules): shown on the minimap, out of the crowd's reach. */
+export const PATHS: Rect[] = [];
+/** The cross street (rue de la Corderie) at z in [CROSS_Z1, CROSS_Z0], with `m` metres of margin, on the maps that have one. */
+export const nearCross = (z: number, m = 0) => map.cross && z < CROSS_Z0 + m && z > CROSS_Z1 - m;
+
+/** Depth of the blocks along the street. */
+export const BLOCK_D = 16;
+/** Marseille: the harbour water east of the quay, a pontoon out in it joined to the quay by one jetty, its end opening on the place. */
+export const WATER_W = 34;
+export const PONTOON = { dx0: 8, dx1: 11, jettyZ: -30 }; // pontoon x from FACADE_X + dx0 to FACADE_X + dx1
+/** Lyon: a lane behind the western blocks (x from -FACADE_X - BLOCK_D - LANE_W), reached from the street by covered passages. */
+export const LANE_W = 5;
+export const TRABOULES = [-35, -112]; // z of the passages' middles, 3 m wide
 
 /** Sets the map of the next match (before the city is built). */
 export function setMap(def: MapDef) {
   map = def; ROAD_HALF = def.road; FACADE_X = def.facade; SIDE = def.facade - 1.5;
+  WALKWAYS = def.walkways ? [{ side: -1, z0: -102, z1: -134 }, { side: 1, z0: -106, z1: -138 }, { side: 1, z0: -190, z1: -158 }] : [];
   WALKABLE.splice(0, WALKABLE.length,
     { x0: -FACADE_X + 0.4, x1: FACADE_X - 0.4, z0: AVE_END - 1, z1: AVE_START - 0.6 },
-    { x0: -CROSS_HALF_X + 0.4, x1: CROSS_HALF_X - 0.4, z0: CROSS_Z1 + 0.4, z1: CROSS_Z0 - 0.4 },
     { x0: -PLACE_HALF_X + 0.4, x1: PLACE_HALF_X - 0.4, z0: PLACE_Z1 + 0.4, z1: PLACE_Z0 });
+  if (def.cross) WALKABLE.push({ x0: -CROSS_HALF_X + 0.4, x1: CROSS_HALF_X - 0.4, z0: CROSS_Z1 + 0.4, z1: CROSS_Z0 - 0.4 });
+  PATHS.length = 0;
+  if (def.quay) PATHS.push({ x0: FACADE_X + PONTOON.dx0, x1: FACADE_X + PONTOON.dx1, z0: PLACE_Z0, z1: PONTOON.jettyZ + 20 },
+    { x0: FACADE_X, x1: FACADE_X + PONTOON.dx0, z0: PONTOON.jettyZ - 2, z1: PONTOON.jettyZ + 2 });
+  if (def.traboules) {
+    const x1 = -FACADE_X - BLOCK_D;
+    PATHS.push({ x0: x1 - LANE_W, x1, z0: PLACE_Z0 - 2, z1: AVE_START });
+    for (const z of TRABOULES) PATHS.push({ x0: x1, x1: -FACADE_X, z0: z - 1.5, z1: z + 1.5 });
+  }
 }
 setMap(map);
 

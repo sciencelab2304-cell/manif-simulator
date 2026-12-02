@@ -21,7 +21,7 @@ const CAR_COLORS = [0x8c1d18, 0x1c2a44, 0xd8d8d2, 0x2b2b2b, 0x6d7275, 0x29452f, 
 
 export function groundY(x: number, z: number) {
   const ax = Math.abs(x);
-  if (ax > L.ROAD_HALF && ax < L.FACADE_X && z > L.AVE_END && z < L.AVE_START && !(z < L.CROSS_Z0 && z > L.CROSS_Z1)) return 0.12;
+  if (ax > L.ROAD_HALF && ax < L.FACADE_X && z > L.AVE_END && z < L.AVE_START && !L.nearCross(z)) return 0.12;
   return 0;
 }
 
@@ -78,13 +78,12 @@ export class City {
       g.quad(V(x0, z1), V(x1, z1), V(x1, z0), V(x0, z0), [x0 / s, z1 / s], [x1 / s, z1 / s], [x1 / s, z0 / s], [x0 / s, z0 / s]);
     };
     flat(roadG, -L.ROAD_HALF, L.ROAD_HALF, L.AVE_END, L.AVE_START, 0, 8);
-    flat(roadG, -L.CROSS_HALF_X, -L.ROAD_HALF, L.CROSS_Z1, L.CROSS_Z0, 0, 8);
-    flat(roadG, L.ROAD_HALF, L.CROSS_HALF_X, L.CROSS_Z1, L.CROSS_Z0, 0, 8);
+    if (L.map.cross) for (const [x0, x1] of [[-L.CROSS_HALF_X, -L.ROAD_HALF], [L.ROAD_HALF, L.CROSS_HALF_X]]) flat(roadG, x0, x1, L.CROSS_Z1, L.CROSS_Z0, 0, 8);
     const road = new THREE.Mesh(roadG.build(), roadMat); road.receiveShadow = true; this.root.add(road);
 
     // sidewalks with curbs
     const sideG = new GeoBuilder();
-    const segs: [number, number][] = [[L.CROSS_Z0, L.AVE_START], [L.AVE_END, L.CROSS_Z1]];
+    const segs: [number, number][] = L.map.cross ? [[L.CROSS_Z0, L.AVE_START], [L.AVE_END, L.CROSS_Z1]] : [[L.AVE_END, L.AVE_START]];
     for (const s of [-1, 1]) for (const [z0, z1] of segs) {
       const x0 = s < 0 ? -L.FACADE_X : L.ROAD_HALF, x1 = s < 0 ? -L.ROAD_HALF : L.FACADE_X;
       sideG.box(x0, x1, 0, 0.12, z0, z1, 4, 4, true);
@@ -100,12 +99,12 @@ export class City {
     const mark = new GeoBuilder();
     const strip = (x0: number, x1: number, z0: number, z1: number) => flat(mark, x0, x1, z0, z1, 0.012, 1);
     for (let z = L.AVE_START - 4; z > L.AVE_END + 4; z -= 9) {
-      if (z < L.CROSS_Z0 + 8 && z > L.CROSS_Z1 - 8) continue;
+      if (L.nearCross(z, 8)) continue;
       strip(-0.08, 0.08, z - 4.5, z);
       const lane = L.ROAD_HALF / 2;
       strip(-lane - 0.08, -lane + 0.08, z - 3, z); strip(lane - 0.08, lane + 0.08, z - 3, z);
     }
-    for (const zc of [L.CROSS_Z0 + 4, L.CROSS_Z1 - 4, L.AVE_END + 3]) {
+    for (const zc of L.map.cross ? [L.CROSS_Z0 + 4, L.CROSS_Z1 - 4, L.AVE_END + 3] : [L.AVE_END + 3]) {
       for (let x = -L.ROAD_HALF + 0.5; x < L.ROAD_HALF - 0.5; x += 1.2) strip(x, x + 0.6, zc - 2, zc + 2);
     }
     const markMesh = new THREE.Mesh(mark.build(), new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1 }));
@@ -179,17 +178,39 @@ export class City {
         z += w;
       }
     };
-    const D = 16;
-    // avenue blocks (left side faces +X, right side faces -X)
-    strip(-L.FACADE_X - D, -L.FACADE_X, L.CROSS_Z0, L.AVE_START, ['px'], true);
-    strip(-L.FACADE_X - D, -L.FACADE_X, L.AVE_END, L.CROSS_Z1, ['px'], true);
-    strip(L.FACADE_X, L.FACADE_X + D, L.CROSS_Z0, L.AVE_START, ['nx'], true);
-    strip(L.FACADE_X, L.FACADE_X + D, L.AVE_END, L.CROSS_Z1, ['nx'], true);
-    // closing facade at the north end
-    building(-L.FACADE_X - D, L.FACADE_X + D, L.AVE_START, L.AVE_START + 14, ['nz'], false);
-    // cross street
+    const D = L.BLOCK_D, F = L.FACADE_X;
+    /** Traboule: a 3 m wide covered passage through a block, the building carried over it from 3.6 m up. */
+    const passage = (x0: number, x1: number, zc: number) => {
+      const g = new GeoBuilder();
+      g.box(x0, x1, 3.6, H, zc - 1.5, zc + 1.5, T.FACADE_W, T.FACADE_H, true, true);
+      facadeGeos[Math.floor(this.rnd() * facades.length)].push(g.build());
+      const s = new GeoBuilder();
+      s.box(x1 - 0.1, x1 + 0.15, 3.3, 3.8, zc - 1.7, zc + 1.7, 2, 2, true, true); // lintel on the street side
+      stoneGeos.push(s.build());
+      ctx.physics.addStaticBox((x0 + x1) / 2, (3.6 + H) / 2, zc, (x1 - x0) / 2, (H - 3.6) / 2, 1.5);
+    };
+    // the street's two sides: blocks of shops with filler blocks behind them for the skyline; on Marseille's quay the
+    // eastern blocks stand across the water, on Lyon's map a lane runs between the western blocks and their fillers
+    const segs: [number, number][] = L.map.cross ? [[L.CROSS_Z0, L.AVE_START], [L.AVE_END, L.CROSS_Z1]] : [[L.AVE_END, L.AVE_START]];
+    const fillSegs: [number, number][] = L.map.cross ? [[L.CROSS_Z0 + 14, L.AVE_START], [L.AVE_END + 16, L.CROSS_Z1 - 14]] : [[L.AVE_END + 16, L.AVE_START]];
+    const near = (s: number) => (s > 0 && L.map.quay ? F + L.WATER_W : F); // street side of the blocks
+    const far = (s: number) => near(s) + D + (s < 0 && L.map.traboules ? L.LANE_W : 0); // where the fillers start
     for (const s of [-1, 1]) {
-      const a = L.FACADE_X + D, b = L.CROSS_HALF_X;
+      const x0 = s < 0 ? -near(s) - D : near(s), x1 = x0 + D, face: Face = s < 0 ? 'px' : 'nx';
+      for (const [z0, z1] of segs) {
+        if (s < 0 && L.map.traboules) { // passages through the western blocks
+          let z = z0;
+          for (const t of [...L.TRABOULES].sort((p, q) => p - q)) if (t > z0 && t < z1) { strip(x0, x1, z, t - 1.5, [face], true); passage(x0, x1, t); z = t + 1.5; }
+          strip(x0, x1, z, z1, [face], true);
+        } else strip(x0, x1, z0, z1, [face], !(s > 0 && L.map.quay));
+      }
+      for (const [z0, z1] of fillSegs) building(s < 0 ? -far(s) - 30 : far(s), s < 0 ? -far(s) : far(s) + 30, z0, z1, [], false);
+    }
+    // closing facade at the north end (and the lane's end)
+    building(-far(-1), near(1) + D, L.AVE_START, L.AVE_START + 14, ['nz'], false);
+    // cross street
+    if (L.map.cross) for (const s of [-1, 1]) {
+      const a = F + D, b = L.CROSS_HALF_X;
       const x0 = s < 0 ? -b : a, x1 = s < 0 ? -a : b;
       building(x0, x1, L.CROSS_Z0, L.CROSS_Z0 + 14, ['nz'], false);
       building(x0, x1, L.CROSS_Z1 - 14, L.CROSS_Z1, ['pz'], false);
@@ -198,22 +219,15 @@ export class City {
     }
     // place
     for (const s of [-1, 1]) {
-      const a = L.FACADE_X + D, b = L.PLACE_HALF_X + 16;
+      const a = s < 0 ? far(s) : near(s) + (L.map.quay ? 0 : D), b = L.PLACE_HALF_X + 16;
       const x0 = s < 0 ? -b : a, x1 = s < 0 ? -a : b;
-      building(x0, x1, L.PLACE_Z0, L.PLACE_Z0 + 16, ['nz'], true);
+      if (x1 > x0 && !(s > 0 && L.map.quay)) building(x0, x1, L.PLACE_Z0, L.PLACE_Z0 + 16, ['nz'], true);
       const sx0 = s < 0 ? -L.PLACE_HALF_X - 16 : L.PLACE_HALF_X, sx1 = s < 0 ? -L.PLACE_HALF_X : L.PLACE_HALF_X + 16;
       strip(sx0, sx1, L.PLACE_Z1, L.PLACE_Z0, [s < 0 ? 'px' : 'nx'], true);
     }
     // the place's back facades, minus what a monument (palace, harbour) puts there instead
     const B = L.PLACE_HALF_X + 16, gap = Math.max(0, ...L.map.landmarks.map((k) => LANDMARKS[k].gap ?? 0));
     for (const [a, b] of gap ? [[-B, -gap], [gap, B]] : [[-B, B]]) if (b > a) strip(a, b, L.PLACE_Z1 - 16, L.PLACE_Z1, ['pz'], false);
-    // fill behind the cross-street blocks so the skyline has no holes
-    for (const s of [-1, 1]) {
-      const a = L.FACADE_X + D;
-      building(s < 0 ? -a - 30 : a, s < 0 ? -a : a + 30, L.CROSS_Z0 + 14, L.AVE_START, [], false);
-      building(s < 0 ? -a - 30 : a, s < 0 ? -a : a + 30, L.AVE_END + 16, L.CROSS_Z1 - 14, [], false);
-    }
-
     const add = (geos: THREE.BufferGeometry[], mat: THREE.Material, shadow = true) => {
       if (!geos.length) return;
       const m = new THREE.Mesh(mergeGeometries(geos.map(normGeo)), mat);
@@ -279,21 +293,21 @@ export class City {
     const trunkPos: THREE.Vector3[] = [];
     const lampPos: { p: THREE.Vector3; side: number }[] = [];
     const bollards: THREE.Vector3[] = [];
-    const R = L.ROAD_HALF, F = L.FACADE_X, treeX = (R + F) / 2 + 0.3, trees = F - R >= 5; // no trees on narrow sidewalks
+    const R = L.ROAD_HALF, F = L.FACADE_X;
+    const treeXs = L.map.landmarks.includes('arcades') ? [] : F - R >= 7 ? [R + 2, F - 2.6] : F - R >= 5 ? [(R + F) / 2 + 0.3] : []; // two rows on wide sidewalks, none on narrow ones
     for (const s of [-1, 1]) {
       for (let z = L.AVE_START - 6; z > L.AVE_END + 4; z -= 9) {
-        if (z < L.CROSS_Z0 + 3 && z > L.CROSS_Z1 - 3) continue;
+        if (L.nearCross(z, 3)) continue;
         if (s < 0 && z < -55 && z > -76) continue; // construction site
         if (s > 0 && z < 2 && z > -18) continue; // terrace
-        if (!trees || L.underWalkway(s * treeX, z, 3)) continue;
-        trunkPos.push(new THREE.Vector3(s * treeX, 0.12, z));
+        for (const x of treeXs) if (!L.underWalkway(s * x, z, 3) && !(s > 0 && L.map.quay && x > R + 3)) trunkPos.push(new THREE.Vector3(s * x, 0.12, z));
       }
       for (let z = L.AVE_START - 10; z > L.AVE_END + 2; z -= 18) {
-        if (z < L.CROSS_Z0 + 2 && z > L.CROSS_Z1 - 2) continue;
+        if (L.nearCross(z, 2)) continue;
         lampPos.push({ p: new THREE.Vector3(s * (R + 0.55), 0.12, z), side: s });
       }
       for (let z = L.AVE_START - 2; z > L.AVE_END + 2; z -= 2.2) {
-        if (z < L.CROSS_Z0 + 1 && z > L.CROSS_Z1 - 1) continue;
+        if (L.nearCross(z, 1)) continue;
         if (Math.abs(((z % 18) + 18) % 18 - 4) < 1.2) continue;
         bollards.push(new THREE.Vector3(s * (R + 0.3), 0.12, z));
       }
@@ -419,7 +433,7 @@ export class City {
     for (const s of [-1, 1]) {
       let z = L.AVE_START - 8;
       while (z > L.CRS_LINE_Z + 12) {
-        if (z < L.CROSS_Z0 + 6 && z > L.CROSS_Z1 - 6) { z -= 6; continue; }
+        if (L.nearCross(z, 6)) { z -= 6; continue; }
         if (this.rnd() < 0.25) { z -= 4 + this.rnd() * 4; continue; }
         const paint = new THREE.MeshStandardMaterial({ color: CAR_COLORS[Math.floor(this.rnd() * CAR_COLORS.length)], roughness: 0.32, metalness: 0.55 });
         const car = new THREE.Mesh(geo, [paint, glass, tire, lightM]);
@@ -550,6 +564,7 @@ export class City {
         this.circles.push({ x: edge, z: zz, r: 0.3 });
       }
     }
+    if (!L.WALKWAYS.length) return;
     for (const [geos, m] of [[stoneGeos, stone], [metalGeos, metal]] as const) {
       const mesh = new THREE.Mesh(mergeGeometries(geos), m);
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -608,7 +623,7 @@ export class City {
   // ------------------------------------------------------------------ bins
   private bins() {
     for (const s of [-1, 1]) for (let z = L.AVE_START - 12; z > L.CRS_LINE_Z + 10; z -= 21) {
-      if (z < L.CROSS_Z0 + 3 && z > L.CROSS_Z1 - 3) continue;
+      if (L.nearCross(z, 3)) continue;
       if (s < 0 && z < -55 && z > -76) continue;
       ctx.destruction.spawnProp('bin', new THREE.Vector3(s * (L.FACADE_X - 0.7), 0.62, z), 0);
       if (this.rnd() < 0.6) ctx.destruction.spawnProp('bin', new THREE.Vector3(s * (L.FACADE_X - 0.7), 0.62, z - 0.9), 0);
@@ -636,8 +651,10 @@ export class City {
     for (const s of this.glows) s.emissiveIntensity = night * 0.6;
     (this.lampBulbs.material as THREE.MeshStandardMaterial).emissiveIntensity = night > 0.15 ? 6 * Math.min(1, night * 2) : 0;
     (this.lampPools.material as THREE.MeshBasicMaterial).opacity = Math.min(1, night * 1.5) * 0.35;
-    void time;
+    for (const f of this.tickers) f(time);
   }
+  /** Moving parts of the monuments and street features (tram, big wheel), driven by the match clock. */
+  tickers: ((time: number) => void)[] = [];
 
   setGyros(on: boolean, time: number) {
     this.vanLights.forEach((m, i) => {
