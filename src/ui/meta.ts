@@ -57,9 +57,15 @@ export function initMeta(getCamp: () => Camp) {
   return renderBar;
 }
 
-/** A full-screen panel with a back button; `onClick` gets the clicked [data-act] element. */
+/** A full-screen panel with back buttons (an arrow that stays at the top left, and one at the bottom); `onClick` gets the clicked [data-act] element. */
 function panel(id: string, html: () => string, onClick: (el: HTMLElement) => void) {
   const screen = $(id), inner = screen.querySelector('.menu-inner')!;
+  if (!screen.querySelector('.top-back')) {
+    const arrow = document.createElement('button');
+    arrow.className = 'ghost top-back'; arrow.textContent = '←'; arrow.title = 'Retour';
+    arrow.onclick = () => screen.classList.add('hidden');
+    screen.prepend(arrow);
+  }
   const draw = () => { inner.innerHTML = html() + '<button class="ghost back" data-act="close">Retour</button>'; };
   (inner as HTMLElement).onclick = (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');

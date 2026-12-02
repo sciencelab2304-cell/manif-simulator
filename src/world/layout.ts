@@ -32,6 +32,7 @@ export const MATCH_SECONDS = 600; // police must hold for 10 minutes
 export const hourAt = (t: number) => map.startHour + 3.5 * t / MATCH_SECONDS;
 /** Protesters this close to the police line (or past it): the police may use force without waiting for the warnings. */
 export const NO_GO = 10;
+export const CHASE_BURST = 8; // seconds a CRS outruns a sprinting protester before tiring
 
 /**
  * Raised walkways along the facades (side -1 = west, 1 = east): stairs against the wall starting at z0, then a deck

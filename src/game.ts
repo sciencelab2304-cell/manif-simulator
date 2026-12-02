@@ -304,9 +304,9 @@ export class Game {
         this.finish('protest', `${h.local ? 'Vous avez' : h.name + ' a'} percé la ligne et tenu ${L.map.square}.`);
         return;
       }
-      // behind the police line: officers chase the intruder, more of them the closer he gets to the place
+      // past the red line: officers charge the intruder, more of them the closer he gets to the place
       const hunters = ctx.crowd.all.filter((n) => n.role === 'crs' && n.data.hunt === h && n.standing).length;
-      if (h.feet.z < P.lineZ - 1 && hunters < 3 + 5 * ctx.crowd.depth(h.feet.z)) {
+      if (h.feet.z < P.lineZ + L.NO_GO && hunters < 4 + 5 * ctx.crowd.depth(h.feet.z)) {
         const n = ctx.crowd.nearest(h.feet, 45, (o) => o.role === 'crs' && o.standing && !o.data.hunt && o.state === 'line');
         if (n) { n.setState('charge'); n.data.hunt = h; }
       }

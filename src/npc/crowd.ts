@@ -678,7 +678,9 @@ export class Crowd {
       }
       const prey: Human | null = n.data.hunt;
       if (prey?.alive) {
-        n.target.copy(prey.feet).setY(0); n.speed = 5.4 + 2.6 * this.depth(prey.feet.z); // faster than a sprint on the place
+        // faster than a sprint (7.2) for the first seconds of the chase, then out of breath: a fast runner may still slip away
+        n.data.huntT ??= ctx.time;
+        n.target.copy(prey.feet).setY(0); n.speed = ctx.time - n.data.huntT < L.CHASE_BURST ? 8.4 : 6.6;
         if (prey.feet.distanceTo(n.pos) < 1.4 && n.strikeT <= 0) { n.strikeT = 0.45; setTimeout(() => this.crsStrike(n, prey), 220); }
         return;
       }
@@ -693,7 +695,7 @@ export class Crowd {
     }
     // line holding
     n.setState('line');
-    n.data.hunt = null;
+    n.data.hunt = null; n.data.huntT = undefined;
     n.target.set(n.slot.x, 0, n.data.guard ? n.slot.z : P.lineZ - n.slot.row * 2.5);
     n.speed = P.mode === 'regroup' ? 2.5 : 1.6;
     n.faceYaw = 0;
