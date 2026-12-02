@@ -50,14 +50,14 @@ codeInput.value = new URLSearchParams(location.search).get('code') ?? '';
 const name = () => { const n = pseudo.value.trim().slice(0, 16) || 'Anonyme'; try { localStorage.setItem('manif-name', n); } catch { /* ignore */ } return n; };
 const busy = (b: boolean, msg = '') => { modeButtons.forEach((x) => (x.disabled = b)); $('loading').textContent = msg; };
 
-async function online(how: 'create' | 'join') {
+async function online(how: 'create' | 'join', wanted?: string) {
   const code = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (how === 'join' && code.length < 5) { codeInput.focus(); $('loading').textContent = 'Saisissez le code de la partie.'; return; }
   busy(true, how === 'create' ? 'Création de la partie…' : 'Connexion à la partie…');
   net.looks = { protest: lookSpec('protest'), police: lookSpec('police') };
   net.options = { map: selectedMap(), balanced: false };
   try {
-    if (how === 'create') await net.create(name(), camp); else await net.join(code, name(), camp, (msg) => busy(true, msg));
+    if (how === 'create') await net.create(name(), camp, wanted); else await net.join(code, name(), camp, (msg) => busy(true, msg));
     busy(false);
     showLobby(net, start);
   } catch (e) {
@@ -96,8 +96,8 @@ function start(c: Camp) {
   // multiplayer: the menus lead back to the main menu, and the match keeps running behind the pause screen
   $('pause-net').classList.toggle('hidden', !net.multi);
   $('restart').classList.toggle('hidden', net.multi);
-  $('switch').classList.toggle('hidden', net.multi);
-  $('again').textContent = net.multi ? 'Menu principal' : 'Rejouer';
+  $('again').textContent = net.multi ? 'Rejouer avec le groupe' : 'Rejouer';
+  $('switch').textContent = net.multi ? 'Menu principal' : 'Changer de camp';
   // let the browser paint the message before the heavy city generation
   setTimeout(() => {
     try {
@@ -131,17 +131,35 @@ const restart = (c: Camp | null) => {
 };
 $('restart').addEventListener('click', () => restart(camp));
 $('quit').addEventListener('click', () => restart(null));
-$('again').addEventListener('click', () => restart(camp));
-$('switch').addEventListener('click', () => restart(camp === 'police' ? 'protest' : 'police'));
+$('again').addEventListener('click', () => {
+  if (!net.multi) restart(camp);
+  else if (net.isHost) again();
+  else { ($('again') as HTMLButtonElement).disabled = true; $('again').textContent = 'En attente de l\'hôte…'; } // the host's 'again' brings everybody back
+});
+$('switch').addEventListener('click', () => restart(net.multi ? null : camp === 'police' ? 'protest' : 'police'));
+/** Next match with the same group: the host opens the same game again after the reload, the others join it. */
+function again() {
+  const host = net.isHost;
+  if (host) net.broadcast(['again']);
+  try { sessionStorage.setItem('manif-again', JSON.stringify({ how: host ? 'create' : 'join', code: net.code, camp })); } catch { /* ignore */ }
+  setTimeout(() => restart(null), host ? 300 : 0);
+}
+net.onAgain = again;
 $('l-quit').addEventListener('click', () => restart(null));
 window.addEventListener('pagehide', () => net.leave());
 
 // ------------------------------------------------------------------ boot
 initRapier().then(() => {
   busy(false, 'Choisissez votre camp, puis jouez seul ou à plusieurs.');
-  let auto: string | null = null;
-  try { auto = sessionStorage.getItem('manif-autostart'); sessionStorage.removeItem('manif-autostart'); } catch { /* ignore */ }
+  let auto: string | null = null, next: { how: 'create' | 'join'; code: string; camp: Camp } | null = null;
+  try {
+    auto = sessionStorage.getItem('manif-autostart'); sessionStorage.removeItem('manif-autostart');
+    next = JSON.parse(sessionStorage.getItem('manif-again') ?? 'null'); sessionStorage.removeItem('manif-again');
+  } catch { /* ignore */ }
   if (auto === 'protest' || auto === 'police') pickCamp(auto);
+  // straight into multiplayer: same group again, or an invite link (?code=…)
+  if (next) { pickCamp(next.camp); codeInput.value = next.code; online(next.how, next.code); }
+  else if (codeInput.value) online('join');
 }).catch((e) => { $('loading').textContent = 'Erreur de chargement : ' + e; });
 
 (window as any).__manif = ctx;

@@ -7,7 +7,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const CAMP_FR: Record<Camp, string> = { protest: 'Manifestant', police: 'CRS' };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Link that opens the menu with the code already filled in (the signalling server option is kept). */
+/** Link that opens the game straight into this lobby (the signalling server option is kept). */
 export function inviteLink(code: string) {
   const u = new URL(location.href);
   u.hash = '';

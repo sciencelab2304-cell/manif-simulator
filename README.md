@@ -48,7 +48,7 @@ Pour jouer à plusieurs, il suffit d'envoyer l'adresse du site (ou le lien « Pa
 
 Menu principal : choisir son pseudo et son camp, puis :
 
-- **Créer une partie** : le jeu affiche un code de 5 caractères (boutons « Copier » et « Partager » ; le lien partagé pré-remplit le code).
+- **Créer une partie** : le jeu affiche un code de 5 caractères (boutons « Copier » et « Partager » ; ouvrir le lien partagé fait entrer directement dans le salon).
 - **Rejoindre une partie** : saisir le code reçu.
 
 Si l'hôte quitte le navigateur un instant (pour envoyer le code par message, par exemple), le jeu se réinscrit tout seul auprès du serveur de mise en relation à son retour ; côté amis, « Rejoindre » réessaie quatre fois avant d'abandonner.
@@ -57,7 +57,7 @@ Quand deux réseaux empêchent la connexion directe entre appareils (Wi-Fi d'éc
 
 Dans le salon, chacun peut changer de camp et se déclarer prêt ; l'hôte lance la partie quand tout le monde est prêt.
 Une partie en cours ne s'arrête pas quand un joueur ouvre le menu pause. Un joueur qui part disparaît du jeu ;
-si l'hôte part, la partie se termine pour tout le monde. Un joueur à terre ou interpellé revient en jeu après quelques secondes.
+si l'hôte part, la partie se termine pour tout le monde. En fin de partie, « Rejouer avec le groupe » (côté hôte) recrée le salon avec le même code et y ramène tous les joueurs ; les autres attendent l'hôte. Un joueur à terre ou interpellé revient en jeu après quelques secondes.
 
 Fonctionnement : connexion directe entre navigateurs (WebRTC via PeerJS), sans serveur de jeu. L'identifiant de l'hôte
 est dérivé du code, et c'est sa machine qui fait tourner le monde (PNJ, IA, projectiles, dégâts, tension, canon à eau) ;
@@ -106,7 +106,7 @@ src/
   world/                  cartes, plan de la ville, ciel jour/nuit, construction de la rue et de la place
   meta/                   progression hors partie : sauvegarde, niveaux et gains, boutique et améliorations, défis, pubs récompensées
   destruction/            vitrines, abribus, voitures et poubelles qui brûlent, barricades, objets dynamiques
-  npc/                    corps et animations (instancing), ragdolls, PNJ, IA de la foule et des CRS
+  npc/                    corps (visage, mains, chaussures, silhouettes variées, accessoires) et animations (instancing), ragdolls, PNJ, IA de la foule et des CRS
   damage/                 blessures localisées (tête, torse, bras, jambes), saignement, œil, mâchoire, boiterie
   player/                 contrôleur FPS, PV, effets à l'écran, mains en vue subjective
   weapons/                projectiles, LBD, explosions, lacrymo, objets à ramasser, équipement manifestant et CRS
@@ -150,7 +150,7 @@ Tout est sauvegardé dans le navigateur (`localStorage`, clé `manif-progress-v1
 
 - **Pavés d'or** (la monnaie, affichée en haut du menu) : gagnés en fin de partie (participation, victoire, éliminations, coups au but, interpellations, survie), avec les défis, à chaque niveau et avec les pubs récompensées. Un emplacement « Acheter des Pavés d'or · bientôt » est prévu, sans paiement pour l'instant.
 - **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Remparts au niveau 3, Gare au niveau 5).
-- **Boutique** : tenues, têtes, dos et skins d'armes séparés pour chaque camp (visibles par les autres joueurs en ligne), et 5 améliorations permanentes à 5 paliers, au prix croissant (munitions de départ, chargeurs, vie max, rechargement, résistance).
+- **Boutique** : tenues, têtes (casques, mais aussi haut-de-forme, sombrero, couronne, perruque afro, bicorne…), visage (lunettes, moustache, nez de clown), dos (cape, ailes d'ange, bouée canard) et skins d'armes séparés pour chaque camp (visibles par les autres joueurs en ligne), et 5 améliorations permanentes à 5 paliers, au prix croissant (munitions de départ, chargeurs, vie max, rechargement, résistance). Dans la foule, quelques manifestants (environ 8 %) viennent aussi déguisés.
 - **En ligne** : les améliorations sont plafonnées au palier 2 ; l'hôte peut cocher « partie équilibrée » pour les couper, ainsi que les bonus de départ.
 - **Défis** : 3 quotidiens (renouvelés à minuit), 3 de la semaine (le lundi) et des succès permanents ; la récompense se récupère dans l'écran « Défis ».
 - **Pubs récompensées** (5 par jour) : +50 Pavés d'or, un bonus de départ pour la prochaine partie (munitions, vie, grenades) ou les gains de fin de partie doublés. Elles sont simulées (15 s, bouton « Fermer » à la fin seulement) ; `src/meta/ads.ts` explique comment brancher un vrai réseau (Google H5 Games Ads / AdSense for Games) avec `setAdProvider`, sans toucher au reste.
