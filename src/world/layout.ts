@@ -10,9 +10,9 @@ export let FACADE_X = 14; // building facades at |x| = FACADE_X
 export let SIDE = 12.5; // furthest x a prop or a pickup stands from the axis (just off the facades)
 export const AVE_START = 50; // northern end (closing facade)
 export const AVE_END = -200; // avenue opens on the place
-export const CROSS_Z0 = -84; // rue de la Corderie (cross street) z in [-98, -84]
-export const CROSS_Z1 = -98;
-export const CROSS_HALF_X = 60;
+export let CROSS_Z0 = -84; // cross street (or square) z in [CROSS_Z1, CROSS_Z0], x in [-CROSS_HALF_X, CROSS_HALF_X]
+export let CROSS_Z1 = -98;
+export let CROSS_HALF_X = 60;
 export const PLACE_Z0 = -200;
 export const PLACE_Z1 = -290;
 export const PLACE_HALF_X = 55;
@@ -52,7 +52,7 @@ export const WALKABLE: Rect[] = [];
 export const PATHS: Rect[] = [];
 /** Where those routes come out on the place: a squad of CRS waits there. */
 export const EXITS: { x: number; z: number }[] = [];
-/** The cross street (rue de la Corderie) at z in [CROSS_Z1, CROSS_Z0], with `m` metres of margin, on the maps that have one. */
+/** The cross street (or square) at z in [CROSS_Z1, CROSS_Z0], with `m` metres of margin, on the maps that have one. */
 export const nearCross = (z: number, m = 0) => map.cross && z < CROSS_Z0 + m && z > CROSS_Z1 - m;
 
 /** Depth of the blocks along the street. */
@@ -67,6 +67,7 @@ export const TRABOULES = [-35, -112]; // z of the passages' middles, 3 m wide
 /** Sets the map of the next match (before the city is built). */
 export function setMap(def: MapDef) {
   map = def; ROAD_HALF = def.road; FACADE_X = def.facade; SIDE = def.facade - 1.5;
+  if (def.cross) ({ z0: CROSS_Z0, z1: CROSS_Z1, halfX: CROSS_HALF_X } = def.cross);
   WALKWAYS = def.walkways ? [{ side: -1, z0: -102, z1: -134 }, { side: 1, z0: -106, z1: -138 }, { side: 1, z0: -190, z1: -158 }] : [];
   WALKABLE.splice(0, WALKABLE.length,
     { x0: -FACADE_X + 0.4, x1: FACADE_X - 0.4, z0: AVE_END - 1, z1: AVE_START - 0.6 },

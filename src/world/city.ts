@@ -25,6 +25,9 @@ export function groundY(x: number, z: number) {
   return 0;
 }
 
+/** The construction site on the left sidewalk (further down when a square takes its place). */
+const chantierZ = () => (L.map.cross?.plaza ? -125 : -66);
+
 export class City {
   root = new THREE.Group();
   circles: Circle[] = [];
@@ -77,8 +80,9 @@ export class City {
       const V = (x: number, z: number) => new THREE.Vector3(x, y, z);
       g.quad(V(x0, z1), V(x1, z1), V(x1, z0), V(x0, z0), [x0 / s, z1 / s], [x1 / s, z1 / s], [x1 / s, z0 / s], [x0 / s, z0 / s]);
     };
-    flat(roadG, -L.ROAD_HALF, L.ROAD_HALF, L.AVE_END, L.AVE_START, 0, 8);
-    if (L.map.cross) for (const [x0, x1] of [[-L.CROSS_HALF_X, -L.ROAD_HALF], [L.ROAD_HALF, L.CROSS_HALF_X]]) flat(roadG, x0, x1, L.CROSS_Z1, L.CROSS_Z0, 0, 8);
+    const plaza = L.map.cross?.plaza; // a paved square instead of a cross street: the avenue's tarmac stops at its edges
+    for (const [z0, z1] of plaza ? [[L.CROSS_Z0, L.AVE_START], [L.AVE_END, L.CROSS_Z1]] : [[L.AVE_END, L.AVE_START]]) flat(roadG, -L.ROAD_HALF, L.ROAD_HALF, z0, z1, 0, 8);
+    if (L.map.cross && !plaza) for (const [x0, x1] of [[-L.CROSS_HALF_X, -L.ROAD_HALF], [L.ROAD_HALF, L.CROSS_HALF_X]]) flat(roadG, x0, x1, L.CROSS_Z1, L.CROSS_Z0, 0, 8);
     const road = new THREE.Mesh(roadG.build(), roadMat); road.receiveShadow = true; this.root.add(road);
 
     // sidewalks with curbs
@@ -93,6 +97,7 @@ export class City {
 
     const placeG = new GeoBuilder();
     flat(placeG, -L.PLACE_HALF_X, L.PLACE_HALF_X, L.PLACE_Z1, L.PLACE_Z0, 0.001, 6);
+    if (plaza) flat(placeG, -L.CROSS_HALF_X, L.CROSS_HALF_X, L.CROSS_Z1, L.CROSS_Z0, 0.001, 6);
     const placeMesh = new THREE.Mesh(placeG.build(), cobMat); placeMesh.receiveShadow = true; this.root.add(placeMesh);
 
     // road markings
@@ -298,7 +303,7 @@ export class City {
     for (const s of [-1, 1]) {
       for (let z = L.AVE_START - 6; z > L.AVE_END + 4; z -= 9) {
         if (L.nearCross(z, 3)) continue;
-        if (s < 0 && z < -55 && z > -76) continue; // construction site
+        if (s < 0 && Math.abs(z - chantierZ()) < 11) continue; // construction site
         if (s > 0 && z < 2 && z > -18) continue; // terrace
         for (const x of treeXs) if (!L.underWalkway(s * x, z, 3) && !(s > 0 && L.map.quay && x > R + 3)) trunkPos.push(new THREE.Vector3(s * x, 0.12, z));
       }
@@ -487,7 +492,7 @@ export class City {
   // ------------------------------------------------------------------ construction site
   private chantier() {
     // fenced area on the left sidewalk, with a pile of loose cobbles and pallets
-    const cx = -L.ROAD_HALF - 3, cz = -66;
+    const cx = -L.ROAD_HALF - 3, cz = chantierZ();
     const sand = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1, 14), new THREE.MeshStandardMaterial({ color: 0xb59a6c, roughness: 1 }));
     sand.position.set(cx - 1.5, 0.6, cz + 4); sand.castShadow = true; sand.receiveShadow = true; this.root.add(sand);
     const paveM = new THREE.MeshStandardMaterial({ color: 0x7d746a, roughness: 0.95 });
@@ -624,7 +629,7 @@ export class City {
   private bins() {
     for (const s of [-1, 1]) for (let z = L.AVE_START - 12; z > L.CRS_LINE_Z + 10; z -= 21) {
       if (L.nearCross(z, 3)) continue;
-      if (s < 0 && z < -55 && z > -76) continue;
+      if (s < 0 && Math.abs(z - chantierZ()) < 11) continue;
       ctx.destruction.spawnProp('bin', new THREE.Vector3(s * (L.FACADE_X - 0.7), 0.62, z), 0);
       if (this.rnd() < 0.6) ctx.destruction.spawnProp('bin', new THREE.Vector3(s * (L.FACADE_X - 0.7), 0.62, z - 0.9), 0);
       this.pickupSpots.push({ x: s * (L.FACADE_X - 1.4), y: 0.2, z: z - 1.8, kind: this.rnd() < 0.5 ? 'canette' : 'conserve' });

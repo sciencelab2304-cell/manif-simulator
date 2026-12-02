@@ -101,18 +101,59 @@ function arc(c: City) {
   k.done();
 }
 
-/** Eiffel tower on the skyline, south-west of the place, golden at night. */
+/**
+ * Eiffel tower in the middle of the square the avenue crosses (scaled to the game): the march goes between its four
+ * legs, and a staircase on the east side climbs to the first floor, a gallery over the crowd. Golden at night.
+ */
 function eiffel(c: City) {
-  const k = new Kit(c, false), X = -95, Z = -560, col = 0x6e5340;
-  const solid = glow(c, std(0x5a4334, { fog: false, emissive: 0xffa53a }));
-  k.add(iron(c, col, 1, 1, true, true), frustum(30, 14, 0, 28, true), X, 0, Z);
-  k.add(solid, new THREE.BoxGeometry(31, 2.6, 31), X, 29.3, Z);
-  k.add(iron(c, col, 2, 2, false, true), frustum(13, 7.5, 30.6, 56, true), X, 0, Z);
-  k.add(solid, new THREE.BoxGeometry(17, 2, 17), X, 57, Z);
-  k.add(iron(c, col, 1, 4, false, true), frustum(7, 3.4, 58, 95, true), X, 0, Z);
-  k.add(iron(c, col, 1, 6, false, true), frustum(3.4, 1.6, 95, 136, true), X, 0, Z);
-  k.add(solid, new THREE.BoxGeometry(4.5, 5, 4.5), X, 138.5, Z);
-  k.add(solid, new THREE.CylinderGeometry(0.3, 0.5, 22, 6), X, 152, Z);
+  const Z = (L.CROSS_Z0 + L.CROSS_Z1) / 2, B = 14, Y = 14, W = 15, P = ctx.physics, col = 0x6e5340;
+  const k = new Kit(c), deck = glow(c, std(0x5a4334, { emissive: 0xffa53a })), step = std(0x8d8579, { roughness: 0.9 });
+  const rail = iron(c, col, 6, 1), legs = iron(c, col, 1, 3, false, true);
+  // four slanted legs, each from a 7 m foot to the first floor, and the great arches between them
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const foot = new THREE.Vector3(sx * B, 0, Z + sz * B), top = new THREE.Vector3(sx * (B - 4), Y, Z + sz * (B - 4)), d = top.clone().sub(foot);
+    const g = new THREE.BoxGeometry(6, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize()));
+    k.add(legs, g, (foot.x + top.x) / 2, Y / 2, (foot.z + top.z) / 2);
+    k.box(deck, foot.x, 0, foot.z, 7.4, 0.6, 7.4); // stone footing
+    P.addStaticBox(foot.x, 3.5, foot.z, 3.5, 3.5, 3.5);
+    P.addStaticBox(sx * (B - 2.6), 10.5, Z + sz * (B - 2.6), 3, 3.5, 3);
+    c.boxes.push({ x: foot.x, z: foot.z, hx: 3.9, hz: 3.9 });
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2, g = new THREE.TorusGeometry(9, 0.45, 6, 24, Math.PI).rotateY(a);
+    k.add(legs, g, Math.sin(a) * B * 0.78, 4, Z + Math.cos(a) * B * 0.78);
+  }
+  // first floor: a deck with a railing all round, open on the east where the stairs arrive
+  k.box(deck, 0, Y, Z, 2 * W, 1.2, 2 * W);
+  P.addStaticBox(0, Y + 0.6, Z, W, 0.6, W);
+  const fence = (x0: number, x1: number, z0: number, z1: number) => {
+    k.box(rail, (x0 + x1) / 2, Y + 1.2, (z0 + z1) / 2, Math.max(0.08, x1 - x0), 1.1, Math.max(0.08, z1 - z0));
+    P.addStaticBox((x0 + x1) / 2, Y + 1.75, (z0 + z1) / 2, Math.max(0.04, (x1 - x0) / 2), 0.55, Math.max(0.04, (z1 - z0) / 2));
+  };
+  const SX0 = W + 3.5, SX1 = SX0 + 3, STEPS = 42, TREAD = 0.45, Z0 = Z + 35, ZT = Z0 - STEPS * TREAD; // the staircase, going down to the north
+  fence(-W, -W, Z - W, Z + W); fence(-W, W, Z - W, Z - W); fence(-W, W - 0.5, Z + W, Z + W); fence(W, W, Z - W, Z + 9.5);
+  // upper tower: second floor, then the spire (out of reach)
+  k.add(iron(c, col, 2, 2, false, true), frustum(11, 5.5, Y + 1.2, 42, true), 0, 0, Z);
+  k.box(deck, 0, 42, Z, 13, 1.4, 13);
+  k.add(iron(c, col, 1, 5, false, true), frustum(5, 2, 43.4, 82, true), 0, 0, Z);
+  k.box(deck, 0, 82, Z, 3.4, 4, 3.4);
+  k.add(deck, new THREE.CylinderGeometry(0.25, 0.4, 12, 6), 0, 92, Z);
+  // the staircase: solid steps (the player's autostep climbs them), a landing joining the deck, rails
+  for (let i = 0; i < STEPS; i++) {
+    const h = ((i + 1) * (Y + 1.2)) / STEPS, z1 = Z0 - i * TREAD;
+    k.box(step, (SX0 + SX1) / 2, 0, z1 - TREAD / 2, 3, h, TREAD);
+    P.addStaticBox((SX0 + SX1) / 2, h / 2, z1 - TREAD / 2, 1.5, h / 2, TREAD / 2);
+  }
+  k.box(deck, (W - 0.5 + SX1) / 2, Y, (ZT + Z + 9.5) / 2, SX1 - W + 0.5, 1.2, ZT - Z - 9.5);
+  P.addStaticBox((W - 0.5 + SX1) / 2, Y + 0.6, (ZT + Z + 9.5) / 2, (SX1 - W + 0.5) / 2, 0.6, (ZT - Z - 9.5) / 2);
+  fence(SX1, SX1, Z + 9.5, ZT); fence(W - 0.5, SX0, ZT, ZT);
+  fence(W, SX1, Z + 9.5, Z + 9.5);
+  for (const x of [SX0, SX1]) k.add(rail, new THREE.PlaneGeometry(Math.hypot(STEPS * TREAD, Y), 1).rotateX(0).rotateZ(Math.atan2(Y, STEPS * TREAD)).rotateY(Math.PI / 2), x, Y / 2 + 1, (Z0 + ZT) / 2);
+  c.boxes.push({ x: (SX0 + SX1) / 2, z: (Z0 + ZT) / 2, hx: 1.8, hz: (Z0 - ZT) / 2 + 0.3 });
+  // a pavement ring round the tower, and a reward up there
+  k.add(std(0xcfc6b4, { roughness: 0.9 }), new THREE.RingGeometry(26, 28, 48).rotateX(-Math.PI / 2), 0, 0.01, Z);
+  for (const [x, kind] of [[-6, 'mortier'], [6, 'fusee']] as const) c.pickupSpots.push({ x, y: Y + 1.5, z: Z - 8, kind });
   k.done();
 }
 
