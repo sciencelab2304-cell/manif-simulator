@@ -1,18 +1,16 @@
 import type { Camp } from '../core/context';
 import { save, onSave, persist, resetSave } from '../meta/save';
 import { CURRENCY, xpNeeded, grant, matchRewards, type MatchResult } from '../meta/progression';
-import { ITEMS, SLOT_FR, owns, buy, toggleEquip, UPGRADES, upgradeCost, buyUpgrade, BOOSTS, MULTI_CAP, item, lookSpec, gearOf, type Slot, type Tried } from '../meta/shop';
+import { ITEMS, SLOT_FR, owns, buy, toggleEquip, UPGRADES, upgradeCost, buyUpgrade, MULTI_CAP, item, lookSpec, gearOf, type Slot, type Tried } from '../meta/shop';
 import { lists, record, type Row } from '../meta/challenges';
-import { adsLeft, ADS_PER_DAY, showRewardedAd } from '../meta/ads';
 import { MAPS, mapById } from '../world/maps';
 import { showPreview } from './preview';
 
-/** Menu bar (Pavés d'or, level, XP), shop, challenges, rewarded ads, map choice and end-of-match rewards. */
+/** Menu bar (Pavés d'or, level, XP), shop, challenges, map choice and end-of-match rewards. */
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 const coin = (n: number) => `<span class="price"><i class="coin"></i>${n}</span>`;
 const CAMP_FR: Record<Camp, string> = { protest: 'Manifestant', police: 'CRS' };
-const AD_COINS = 50;
 
 let camp: () => Camp = () => 'protest';
 
@@ -45,12 +43,6 @@ function renderBar() {
   $('mb-xpt').textContent = `${save.xp} / ${xpNeeded(save.level)} XP`;
   const l = lists();
   $('mb-ch-dot').classList.toggle('hidden', ![...l.daily, ...l.weekly, ...l.achievements].some((r) => r.done && !r.claimed));
-  const ad = $('mb-ad') as HTMLButtonElement;
-  ad.textContent = `Pub récompensée ${adsLeft()}/${ADS_PER_DAY}`;
-  ad.disabled = adsLeft() === 0;
-  const b = save.boost && BOOSTS[save.boost];
-  $('boost-line').classList.toggle('hidden', !b);
-  if (b) $('boost-line').innerHTML = `Bonus de départ prêt pour la prochaine partie : <b>${b.name}</b> (${b.desc[camp()]})`;
   renderMaps();
 }
 
@@ -60,7 +52,6 @@ export function initMeta(getCamp: () => Camp) {
   renderBar();
   $('mb-shop').onclick = () => openShop(camp());
   $('mb-ch').onclick = openChallenges;
-  $('mb-ad').onclick = openAdPick;
   $('s-reset').onclick = () => { if (confirm('Effacer toute la progression (Pavés d\'or, niveau, skins, améliorations, défis) ?')) resetSave(); };
   $('maps').onclick = (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-map]'); if (m) chooseMap(m.dataset.map!); };
   return renderBar;
@@ -82,7 +73,7 @@ function panel(id: string, html: () => string, onClick: (el: HTMLElement) => voi
   screen.scrollTop = 0;
   return draw;
 }
-const wallet = () => `<div class="wallet"><i class="coin"></i><b>${save.coins}</b> ${CURRENCY}<button class="ghost" disabled>Acheter des ${CURRENCY} · bientôt</button></div>`;
+const wallet = () => `<div class="wallet"><i class="coin"></i><b>${save.coins}</b> ${CURRENCY}</div>`;
 
 // ------------------------------------------------------------------ shop
 function openShop(start: Camp) {
@@ -136,39 +127,14 @@ function openChallenges() {
   });
 }
 
-// ------------------------------------------------------------------ rewarded ads in the menu
-function openAdPick() {
-  let draw = () => {};
-  draw = panel('adpick', () => `<h2>Pub récompensée</h2>
-    <p class="sub">Regardez une pub de 15 secondes jusqu'au bout pour choisir votre récompense. Encore ${adsLeft()} sur ${ADS_PER_DAY} aujourd'hui.</p>
-    <div class="adopts">
-      <button data-act="coins" ${adsLeft() ? '' : 'disabled'}>+${AD_COINS} ${CURRENCY}</button>
-      ${Object.entries(BOOSTS).map(([id, b]) => `<button class="ghost" data-act="boost" data-id="${id}" ${adsLeft() ? '' : 'disabled'}>
-        Bonus de départ : ${b.name}<small>${b.desc[camp()]}${save.boost === id ? ' · déjà prêt' : ''}</small></button>`).join('')}
-    </div>
-    <p class="note">Un seul bonus de départ à la fois, utilisé par la prochaine partie (sauf partie équilibrée).</p>`, (el) => {
-    const id = el.dataset.id;
-    showRewardedAd(() => {
-      if (el.dataset.act === 'coins') save.coins += AD_COINS; else save.boost = id!;
-      persist();
-    }, () => draw());
-  });
-}
-
 // ------------------------------------------------------------------ end of match
 export function showEndRewards(r: MatchResult) {
   const { lines, coins, xp } = matchRewards(r);
   const done = record(r);
   const news = grant(coins, xp);
   const box = $('end-rewards');
-  const draw = (doubled: boolean) => {
-    box.innerHTML = `<div class="gain">+${coins * (doubled ? 2 : 1)} <i class="coin"></i> ${CURRENCY} · +${xp * (doubled ? 2 : 1)} XP</div>
-      <ul>${lines.map(([k, v]) => `<li><span>${k}</span><b>+${v}</b></li>`).join('')}${doubled ? '<li><span>Pub : gains doublés</span><b>×2</b></li>' : ''}</ul>
+  box.innerHTML = `<div class="gain">+${coins} <i class="coin"></i> ${CURRENCY} · +${xp} XP</div>
+      <ul>${lines.map(([k, v]) => `<li><span>${k}</span><b>+${v}</b></li>`).join('')}</ul>
       <div class="lvl">Niveau ${save.level}<div class="xpbar"><div style="width:${(save.xp / xpNeeded(save.level)) * 100}%"></div></div>${save.xp} / ${xpNeeded(save.level)} XP</div>
-      ${[...news, ...done.map((d) => `Défi réussi : ${d} (récompense dans « Défis »)`)].map((n) => `<p class="news">${n}</p>`).join('')}
-      ${doubled ? '' : `<button id="end-double" class="ghost" ${adsLeft() ? '' : 'disabled'}>Doubler les gains (pub)</button>`}`;
-    const dbl = document.getElementById('end-double');
-    if (dbl) dbl.onclick = () => showRewardedAd(() => { news.push(...grant(coins, xp)); draw(true); });
-  };
-  draw(false);
+      ${[...news, ...done.map((d) => `Défi réussi : ${d} (récompense dans « Défis »)`)].map((n) => `<p class="news">${n}</p>`).join('')}`;
 }

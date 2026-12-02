@@ -104,7 +104,7 @@ src/
   game.ts                 boucle de jeu, objectifs, écran de fin, hélicoptère
   core/                   contexte partagé, physique (rapier), entrées clavier/souris/tactile, détection mobile, réglages, textures, utilitaires
   world/                  cartes (villes), plan de la ville, ciel jour/nuit, construction de la rue et de la place, monuments (landmarks.ts)
-  meta/                   progression hors partie : sauvegarde, niveaux et gains, boutique et améliorations, défis, pubs récompensées
+  meta/                   progression hors partie : sauvegarde, niveaux et gains, boutique et améliorations, défis
   destruction/            vitrines, abribus, voitures et poubelles qui brûlent, barricades, objets dynamiques
   npc/                    corps (visage, mains, chaussures, silhouettes variées, accessoires) et animations (instancing), ragdolls, PNJ, IA de la foule et des CRS
   damage/                 blessures localisées (tête, torse, bras, jambes), saignement, œil, mâchoire, boiterie
@@ -148,12 +148,11 @@ ou tenir la place 10 minutes (si 12 manifestants l'envahissent, c'est perdu). Le
 
 Tout est sauvegardé dans le navigateur (`localStorage`, clé `manif-progress-v1`) ; « Réinitialiser la progression » dans les Réglages remet tout à zéro.
 
-- **Pavés d'or** (la monnaie, affichée en haut du menu) : gagnés en fin de partie (participation, victoire, éliminations, coups au but, interpellations, survie), avec les défis, à chaque niveau et avec les pubs récompensées. Un emplacement « Acheter des Pavés d'or · bientôt » est prévu, sans paiement pour l'instant.
+- **Pavés d'or** (la monnaie, affichée en haut du menu) : gagnés en fin de partie (participation, victoire, éliminations, coups au but, interpellations, survie), avec les défis et à chaque niveau.
 - **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Lyon au niveau 2, Bordeaux au 3, Toulouse au 4, Lille au 5).
 - **Boutique** : tenues, têtes (casques, mais aussi haut-de-forme, sombrero, couronne, perruque afro, bicorne…), visage (lunettes, moustache, nez de clown), dos (cape, ailes d'ange, bouée canard) et skins d'armes séparés pour chaque camp (visibles par les autres joueurs en ligne), et 5 améliorations permanentes à 5 paliers, au prix croissant (munitions de départ, chargeurs, vie max, rechargement, résistance). Dans la foule, quelques manifestants (environ 8 %) viennent aussi déguisés.
-- **En ligne** : les améliorations sont plafonnées au palier 2 ; l'hôte peut cocher « partie équilibrée » pour les couper, ainsi que les bonus de départ.
+- **En ligne** : les améliorations sont plafonnées au palier 2 ; l'hôte peut cocher « partie équilibrée » pour les couper.
 - **Défis** : 3 quotidiens (renouvelés à minuit), 3 de la semaine (le lundi) et des succès permanents ; la récompense se récupère dans l'écran « Défis ».
-- **Pubs récompensées** (5 par jour) : +50 Pavés d'or, un bonus de départ pour la prochaine partie (munitions, vie, grenades) ou les gains de fin de partie doublés. Elles sont simulées (15 s, bouton « Fermer » à la fin seulement) ; `src/meta/ads.ts` explique comment brancher un vrai réseau (Google H5 Games Ads / AdSense for Games) avec `setAdProvider`, sans toucher au reste.
 
 ## Cartes
 

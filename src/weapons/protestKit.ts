@@ -37,10 +37,9 @@ export class ProtestKit {
 
   constructor(private p: Player) {
     const L = p.perks, inv = this.inv;
-    inv.pave += 2 * L.ammo + (L.boost === 'ammo' ? 6 : 0);
-    inv.mortier += L.mags + (L.boost === 'ammo' ? 2 : 0);
-    inv.fusee += L.mags + (L.boost === 'grenade' ? 1 : 0);
-    inv.fumigene += L.boost === 'grenade' ? 2 : 0;
+    inv.pave += 2 * L.ammo;
+    inv.mortier += L.mags;
+    inv.fusee += L.mags;
   }
 
   get list(): Slot[] { return [...ORDER.filter((k) => (this.inv[k] ?? 0) > 0), LIGHTER]; }

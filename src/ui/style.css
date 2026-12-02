@@ -77,7 +77,7 @@ kbd { font-family: inherit; font-size: 11px; font-weight: 900; background: #2f35
 #end-stats div { background: var(--panel-solid); border-radius: 14px; box-shadow: 0 4px 0 #0b0c1c; padding: 10px 14px; font-size: 12px; color: var(--muted); }
 #end-stats b { display: block; font-size: 24px; font-weight: 900; color: #fff; }
 
-/* ---------- progression: menu bar, maps, shop, challenges, ads, rewards */
+/* ---------- progression: menu bar, maps, shop, challenges, rewards */
 .coin { display: inline-block; width: 15px; height: 15px; border-radius: 4px; background: linear-gradient(135deg, #ffe27a, #d4a017); box-shadow: inset 0 -2px 0 #9b6f05, 0 0 0 2px #0d0e1f;
   transform: rotate(45deg) scale(.85); vertical-align: -2px; margin-right: 7px; }
 #meta-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--panel-solid); border-radius: 18px; box-shadow: 0 5px 0 #0b0c1c; padding: 8px 12px; margin-bottom: 16px; }
@@ -88,7 +88,6 @@ kbd { font-family: inherit; font-size: 11px; font-weight: 900; background: #2f35
 .xpbar div { height: 100%; background: linear-gradient(90deg, var(--green), #a6f06a); border-radius: 99px; }
 .mb-btns { display: flex; gap: 8px; margin-left: auto; } .mb-btns button { margin: 0; padding: 9px 14px; font-size: 13px; position: relative; }
 #mb-ch-dot { position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px #0d0e1f; }
-#boost-line { font-size: 13px; color: var(--green); margin: -6px 0 12px; }
 #maps, #l-options .maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .mapcard { text-align: left; text-transform: none; letter-spacing: normal; font-size: 13px; margin: 0; padding: 10px 12px; background: var(--panel-solid); box-shadow: 0 4px 0 #0b0c1c;
   border: 3px solid var(--line); color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
@@ -116,13 +115,6 @@ kbd { font-family: inherit; font-size: 11px; font-weight: 900; background: #2f35
 .ch .bar { height: 8px; border-radius: 99px; background: #0d0e1f; overflow: hidden; } .ch .bar div { height: 100%; background: var(--orange); }
 .ch.claimed { opacity: .55; }
 .back { margin-top: 16px; }
-.adopts { display: flex; flex-direction: column; gap: 10px; align-items: stretch; max-width: 420px; }
-.adopts button { margin: 0; display: flex; flex-direction: column; text-transform: none; } .adopts small { font-size: 12px; font-weight: 600; opacity: .8; }
-#ad { position: fixed; inset: 0; z-index: 50; background: linear-gradient(160deg, #3b2412, #120c08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 20px; }
-#ad .ad-tag { position: absolute; top: 14px; left: 16px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; background: #0008; padding: 4px 10px; border-radius: 8px; }
-#ad .ad-body { display: flex; flex-direction: column; gap: 6px; align-items: center; } #ad .ad-logo { font-size: 72px; }
-#ad .ad-body b { font-size: 30px; } #ad .ad-body span { color: #e8c9a3; } #ad small { color: #9c8a77; font-size: 11px; }
-#ad .ad-count { font-size: 15px; color: var(--yellow); } #ad .ad-close { margin: 0; }
 #end-rewards { background: var(--panel-solid); border-radius: 16px; box-shadow: 0 4px 0 #0b0c1c; padding: 12px 16px; margin: 6px 0 14px; font-size: 13px; }
 #end-rewards .gain { font-size: 22px; font-weight: 900; color: var(--yellow); display: flex; align-items: center; }
 #end-rewards ul { list-style: none; margin: 8px 0; columns: 2; } #end-rewards li { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); padding: 1px 0; }

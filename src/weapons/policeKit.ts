@@ -33,10 +33,10 @@ export class PoliceKit {
   private msgCd = 0;
 
   constructor(private p: Player) {
-    const L = p.perks, g = L.boost === 'grenade';
-    this.ammo += 3 * L.ammo + (L.boost === 'ammo' ? 10 : 0);
-    this.gas += L.mags + (g ? 2 : 0);
-    this.sting += Math.floor(L.mags / 2) + (g ? 1 : 0);
+    const L = p.perks;
+    this.ammo += 3 * L.ammo;
+    this.gas += L.mags;
+    this.sting += Math.floor(L.mags / 2);
   }
 
   get current(): Weapon { return this.weapons[this.sel]; }

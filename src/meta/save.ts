@@ -1,6 +1,6 @@
 /**
  * Everything the player keeps between matches, in one localStorage entry: Pavés d'or, XP, level, skins, upgrades,
- * challenges, rewarded ads of the day and the start bonus waiting for the next match.
+ * challenges.
  */
 export interface ChallengeState { id: string; progress: number; claimed: boolean }
 
@@ -12,8 +12,6 @@ export interface Save {
   owned: string[]; // shop item ids
   equipped: Record<string, string>; // slot ('protest.outfit', 'police.gear'…) → item id
   upgrades: Record<string, number>; // upgrade id → tier
-  boost: string | null; // start bonus earned with an ad, used by the next match
-  ads: { day: string; n: number };
   daily: { day: string; list: ChallengeState[] };
   weekly: { week: string; list: ChallengeState[] };
   achievements: Record<string, boolean>; // claimed
@@ -23,8 +21,8 @@ export interface Save {
 const KEY = 'manif-progress-v1';
 
 const fresh = (): Save => ({
-  v: 1, coins: 0, xp: 0, level: 1, owned: [], equipped: {}, upgrades: {}, boost: null,
-  ads: { day: '', n: 0 }, daily: { day: '', list: [] }, weekly: { week: '', list: [] }, achievements: {}, totals: {},
+  v: 1, coins: 0, xp: 0, level: 1, owned: [], equipped: {}, upgrades: {},
+  daily: { day: '', list: [] }, weekly: { week: '', list: [] }, achievements: {}, totals: {},
 });
 
 function load(): Save {

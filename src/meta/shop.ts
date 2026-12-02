@@ -166,20 +166,11 @@ export function tier(id: string) {
   return rules.balanced ? 0 : rules.multi ? Math.min(t, MULTI_CAP) : t;
 }
 
-// ------------------------------------------------------------------ start bonus (rewarded ad)
-export const BOOSTS: Record<string, { name: string; desc: Record<Camp, string> }> = {
-  ammo: { name: 'Munitions', desc: { protest: '+6 pavés et +2 mortiers', police: '+10 balles de LBD' } },
-  hp: { name: 'Vie', desc: { protest: '+25 % de vie', police: '+25 % de vie' } },
-  grenade: { name: 'Grenade', desc: { protest: '+2 fumigènes et +1 fusée', police: '+2 lacrymos et +1 désencerclement' } },
-};
-
-/** What upgrades and the waiting start bonus give in this match (the bonus is used up). */
+/** What upgrades give in this match. */
 export function loadout() {
-  const boost = rules.balanced ? null : save.boost;
-  if (save.boost && !rules.balanced) { save.boost = null; persist(); }
   return {
-    ammo: tier('ammo'), mags: tier('mags'), boost,
-    hp: 1 + 0.06 * tier('hp') + (boost === 'hp' ? 0.25 : 0),
+    ammo: tier('ammo'), mags: tier('mags'),
+    hp: 1 + 0.06 * tier('hp'),
     reload: 1 + 0.08 * tier('reload'),
     damage: 1 - 0.04 * tier('armor'),
   };
