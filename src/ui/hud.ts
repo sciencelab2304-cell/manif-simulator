@@ -65,6 +65,7 @@ export class Hud {
     this.hitEl.classList.remove('on', 'head'); void this.hitEl.offsetWidth;
     this.hitEl.classList.add('on'); if (head) this.hitEl.classList.add('head');
   }
+  private lastT = 0;
   banner(title: string, sub: string) {
     this.bannerEl.innerHTML = `<div class="t">${title}</div><div class="s">${sub}</div>`;
     this.bannerEl.classList.remove('on'); void this.bannerEl.offsetWidth; this.bannerEl.classList.add('on');
@@ -90,6 +91,8 @@ export class Hud {
     $('phase').innerHTML = `Phase : <b>${PHASE_NAMES[t.phase]}</b>`;
     this.comboT -= dt;
     // objective & clock
+    if (this.lastT < L.PLACE_OPENS && ctx.time >= L.PLACE_OPENS) this.banner('LA PLACE EST OUVERTE', `Manifestants : tenez ${L.map.square} ${L.HOLD_SECONDS} secondes pour gagner. Police : ne la lâchez pas.`);
+    this.lastT = ctx.time;
     const left = Math.max(0, L.MATCH_SECONDS - ctx.time);
     const mm = Math.floor(left / 60), ss = Math.floor(left % 60).toString().padStart(2, '0');
     const hour = Math.floor(L.hourAt(ctx.time) * 60) % 1440;
@@ -97,7 +100,9 @@ export class Hud {
     const st = ctx.stats;
     if (ctx.camp === 'protest') {
       const d = Math.round(Math.hypot(p.pos.x - L.OBJECTIVE.x, p.pos.z - L.OBJECTIVE.z));
-      $('objective').textContent = `Objectif : atteindre ${L.map.square} · ${mm}:${ss}`;
+      const wait = Math.ceil(L.PLACE_OPENS - ctx.time);
+      $('objective').textContent = wait > 0 ? `Objectif : faire reculer la ligne · ${L.map.square} se prend dans ${Math.floor(wait / 60)}:${(wait % 60).toString().padStart(2, '0')}`
+        : `Objectif : atteindre ${L.map.square} · ${mm}:${ss}`;
       $('score-main').innerHTML = `<b>${d} m</b> avant la place`;
     } else {
       $('objective').textContent = `Objectif : ${ctx.game.arrestGoal} interpellations, ou tenir la place · ${mm}:${ss}`;
@@ -173,7 +178,7 @@ export class Hud {
     g.fillStyle = '#6b5a3a'; // pontoons, traboules
     for (const r of L.PATHS) g.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0);
     // objective
-    g.strokeStyle = ctx.camp === 'protest' ? '#f2c14e' : '#7aa0ff'; g.lineWidth = 1.2;
+    g.strokeStyle = ctx.time < L.PLACE_OPENS ? '#777' : ctx.camp === 'protest' ? '#f2c14e' : '#7aa0ff'; g.lineWidth = 1.2;
     g.beginPath(); g.arc(L.OBJECTIVE.x, L.OBJECTIVE.z, L.OBJECTIVE.r, 0, Math.PI * 2); g.stroke();
     // gas & fires
     for (const c of ctx.gas.clouds) { g.fillStyle = `rgba(230,235,225,${0.25 * c.conc})`; g.beginPath(); g.arc(c.pos.x, c.pos.z, c.radius, 0, Math.PI * 2); g.fill(); }

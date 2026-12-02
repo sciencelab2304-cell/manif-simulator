@@ -143,10 +143,11 @@ export class Game {
       ? ['[G] Charge', '[T] Avancer', '[V] Tenir', '[F] Menotter', '[E] Canon à eau']
       : ['[I] Slogan', '[E] Ramasser', '[F] Barricade / feu', '[H] Medic', '[M] Masque']).join('<br>');
     $('controls').innerHTML = CONTROLS[camp].map(([k, v]) => `<div><kbd>${k}</kbd> ${v}</div>`).join('');
-    // warm-up: compile shaders before the first frame
     ctx.sky.update(L.hourAt(0), ctx.player.pos);
-    this.renderer.compile(this.scene, this.camera);
   }
+
+  /** Compiles every shader before the first frame, in parallel where the browser can (much faster than one by one). */
+  warmUp() { return this.renderer.compileAsync(this.scene, this.camera); }
 
   private buildHeli() {
     const dark = new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: 0.5, metalness: 0.5 });
@@ -292,8 +293,12 @@ export class Game {
     const P = ctx.crowd.police;
     for (const h of ctx.crowd.alive('protest') as Avatar[]) {
       // the place must be held, not just touched: running there alone is not enough
-      const was = h.data.holdT ?? 0;
-      h.data.holdT = Math.hypot(h.feet.x - L.OBJECTIVE.x, h.feet.z - L.OBJECTIVE.z) < L.OBJECTIVE.r ? was + dt : 0;
+      const was = h.data.holdT ?? 0, inside = Math.hypot(h.feet.x - L.OBJECTIVE.x, h.feet.z - L.OBJECTIVE.z) < L.OBJECTIVE.r;
+      if (inside && ctx.time < L.PLACE_OPENS) {
+        if (!h.data.toldClosed) h.feed('Trop tôt : la place ne se prend qu\'une fois que ça part en cacahuète.', '#ffb36b');
+        h.data.toldClosed = true;
+      }
+      h.data.holdT = inside && ctx.time >= L.PLACE_OPENS ? was + dt : 0;
       if (!was && h.data.holdT) h.feed(`Tenez la place ${L.HOLD_SECONDS} secondes !`, '#ffb36b');
       if (h.data.holdT >= L.HOLD_SECONDS) {
         this.finish('protest', `${h.local ? 'Vous avez' : h.name + ' a'} percé la ligne et tenu ${L.map.square}.`);

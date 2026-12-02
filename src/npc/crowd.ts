@@ -123,6 +123,11 @@ export class Crowd {
       n.slot.z = L.OBJECTIVE.z + Math.sin(a) * 12; n.data.guard = true;
       n.pos.z = n.slot.z;
     }
+    // squads at the mouths of the hidden routes (pontoon, traboules)
+    for (const e of L.EXITS) for (let i = 0; i < 4; i++) {
+      const n = this.spawnCrs(e.x + (i % 2 ? 1 : -1) * (0.7 + (i >> 1) * 1.4), 0, i === 3 ? 'lbd' : 'shield');
+      n.slot.z = n.pos.z = e.z - (i >> 1) * 1.5; n.data.guard = true;
+    }
     // firefighters, one team behind the police, one at the back of the march
     for (let i = 0; i < 2; i++) this.spawnFire(new THREE.Vector3(L.EVAC_POLICE.x + i * 1.5, 0, L.EVAC_POLICE.z), 'police');
     for (let i = 0; i < 2; i++) this.spawnFire(new THREE.Vector3(-3 + i * 1.5, 0, L.EVAC_PROTEST.z - 1), 'north');

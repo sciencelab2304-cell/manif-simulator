@@ -123,7 +123,7 @@ src/
 3. **Chaos** (jauge ≥ 65) : charges, nuages de lacrymo poussés par le vent, incendies, barricades, canon à eau, blessés au sol,
    street medics et pompiers qui évacuent.
 
-Objectifs : **manifestant** = percer la ligne ou tenir la place 6 secondes ; **CRS** = interpeller 13 manifestants (8 + 5 par joueur CRS en multijoueur)
+Objectifs : **manifestant** = percer la ligne ou tenir la place 6 secondes (possible seulement après 4 minutes de partie, quand ça part en cacahuète ; une escouade de CRS garde aussi la sortie du ponton de Marseille et de la ruelle de Lyon) ; **CRS** = interpeller 13 manifestants (8 + 5 par joueur CRS en multijoueur)
 
 **Zone interdite** : une bande rouge peinte en travers de la rue, 10 m devant la ligne de CRS (elle recule avec la ligne). Dès qu'un manifestant joueur la franchit, à n'importe quelle phase, la police peut matraquer, menotter et tirer au LBD sans attendre les sommations, et les CRS au LBD visent d'abord l'intrus. Les lacrymos des CRS restent soumises aux sommations.
 

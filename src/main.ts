@@ -99,9 +99,11 @@ function start(c: Camp) {
   $('again').textContent = net.multi ? 'Rejouer avec le groupe' : 'Rejouer';
   $('switch').textContent = net.multi ? 'Menu principal' : 'Changer de camp';
   // let the browser paint the message before the heavy city generation
-  setTimeout(() => {
+  setTimeout(async () => {
     try {
       game = new Game(c, settings, input, audio!, net, map);
+      busy(true, 'Préparation des graphismes…');
+      await game.warmUp();
       $('menu').classList.add('hidden');
       game.start();
       if (isTouch) new TouchControls(input, c, () => setPaused(true));

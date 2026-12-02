@@ -24,6 +24,7 @@ export const VAN_Z = -166;
 export const TRUCK_Z = -180;
 export const OBJECTIVE = { x: 0, z: -228, r: 18 }; // protester goal on the place
 export const HOLD_SECONDS = 6; // a protester player must stay that long on it to win
+export const PLACE_OPENS = 240; // before that the place cannot be taken: the march must first make it go wrong
 export const EVAC_PROTEST = { x: 0, z: 46 };
 export const EVAC_POLICE = { x: 4, z: -196 };
 export const MATCH_SECONDS = 600; // police must hold for 10 minutes
@@ -48,6 +49,8 @@ export interface Rect { x0: number; x1: number; z0: number; z1: number } // x0<x
 export const WALKABLE: Rect[] = [];
 /** Routes only players take (pontoons, traboules): shown on the minimap, out of the crowd's reach. */
 export const PATHS: Rect[] = [];
+/** Where those routes come out on the place: a squad of CRS waits there. */
+export const EXITS: { x: number; z: number }[] = [];
 /** The cross street (rue de la Corderie) at z in [CROSS_Z1, CROSS_Z0], with `m` metres of margin, on the maps that have one. */
 export const nearCross = (z: number, m = 0) => map.cross && z < CROSS_Z0 + m && z > CROSS_Z1 - m;
 
@@ -68,13 +71,15 @@ export function setMap(def: MapDef) {
     { x0: -FACADE_X + 0.4, x1: FACADE_X - 0.4, z0: AVE_END - 1, z1: AVE_START - 0.6 },
     { x0: -PLACE_HALF_X + 0.4, x1: PLACE_HALF_X - 0.4, z0: PLACE_Z1 + 0.4, z1: PLACE_Z0 });
   if (def.cross) WALKABLE.push({ x0: -CROSS_HALF_X + 0.4, x1: CROSS_HALF_X - 0.4, z0: CROSS_Z1 + 0.4, z1: CROSS_Z0 - 0.4 });
-  PATHS.length = 0;
+  PATHS.length = 0; EXITS.length = 0;
   if (def.quay) PATHS.push({ x0: FACADE_X + PONTOON.dx0, x1: FACADE_X + PONTOON.dx1, z0: PLACE_Z0, z1: PONTOON.jettyZ + 20 },
     { x0: FACADE_X, x1: FACADE_X + PONTOON.dx0, z0: PONTOON.jettyZ - 2, z1: PONTOON.jettyZ + 2 });
+  if (def.quay) EXITS.push({ x: FACADE_X + (PONTOON.dx0 + PONTOON.dx1) / 2, z: PLACE_Z0 - 3 });
   if (def.traboules) {
     const x1 = -FACADE_X - BLOCK_D;
     PATHS.push({ x0: x1 - LANE_W, x1, z0: PLACE_Z0 - 2, z1: AVE_START });
     for (const z of TRABOULES) PATHS.push({ x0: x1, x1: -FACADE_X, z0: z - 1.5, z1: z + 1.5 });
+    EXITS.push({ x: x1 - LANE_W / 2, z: PLACE_Z0 - 4 });
   }
 }
 setMap(map);
