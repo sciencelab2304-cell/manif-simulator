@@ -1,7 +1,7 @@
 import { MAPS, type MapDef } from './maps';
 
 /**
- * Plan of the fictional city of Valbrune: a street runs along -Z, the crowd starts in the north (z > 0)
+ * Plan shared by every city: a street runs along -Z, the crowd starts in the north (z > 0)
  * and walks south towards the place (z < -200). The street widths come from the chosen map (`setMap`).
  */
 export let map: MapDef = MAPS[0];

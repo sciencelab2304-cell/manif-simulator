@@ -53,7 +53,7 @@ export class Net {
   me = 'local';
   code = '';
   members: Member[] = [];
-  options: MatchOptions = { map: 'tanneurs', balanced: false };
+  options: MatchOptions = { map: 'paris', balanced: false };
   /** the local player's skins, sent with his name */
   looks?: Record<Camp, LookSpec>;
   started = false;

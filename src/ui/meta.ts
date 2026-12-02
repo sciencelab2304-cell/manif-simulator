@@ -18,9 +18,9 @@ let camp: () => Camp = () => 'protest';
 
 // ------------------------------------------------------------------ map choice (solo and host)
 const MAP_KEY = 'manif-map';
-let chosenMap = (() => { try { return localStorage.getItem(MAP_KEY) ?? 'tanneurs'; } catch { return 'tanneurs'; } })();
+let chosenMap = (() => { try { return mapById(localStorage.getItem(MAP_KEY) ?? '').id; } catch { return MAPS[0].id; } })();
 export const unlocked = (id: string) => save.level >= mapById(id).level;
-export const selectedMap = () => (unlocked(chosenMap) ? chosenMap : 'tanneurs');
+export const selectedMap = () => (unlocked(chosenMap) ? chosenMap : MAPS[0].id);
 export function chooseMap(id: string) {
   if (!unlocked(id)) return;
   chosenMap = id;
@@ -32,7 +32,7 @@ export function mapCards(selected: string, interactive: boolean) {
   return MAPS.map((m) => {
     const open = unlocked(m.id);
     return `<button class="mapcard${m.id === selected ? ' sel' : ''}" data-map="${m.id}" ${!interactive || !open ? 'disabled' : ''}>
-      <b>${m.name}</b><span>${open ? m.desc : `Débloquée au niveau ${m.level}`}</span></button>`;
+      <b>${m.city}</b><span>${open ? m.desc : `Débloquée au niveau ${m.level}`}</span></button>`;
   }).join('');
 }
 function renderMaps() { $('maps').innerHTML = mapCards(selectedMap(), true); }

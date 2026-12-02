@@ -41,7 +41,7 @@ export function showLobby(net: Net, launch: (camp: Camp) => void) {
     const o = net.options;
     $('l-options').innerHTML = net.isHost
       ? `<div class="maps">${mapCards(o.map, true)}</div><label class="chk"><input type="checkbox" id="l-balanced" ${o.balanced ? 'checked' : ''}> Partie équilibrée : sans améliorations ni bonus achetés</label>`
-      : `<p class="sub">Carte : <b>${mapById(o.map).name}</b>${o.balanced ? ' · partie équilibrée (sans améliorations)' : ' · améliorations plafonnées'}</p>`;
+      : `<p class="sub">Carte : <b>${mapById(o.map).city}</b>${o.balanced ? ' · partie équilibrée (sans améliorations)' : ' · améliorations plafonnées'}</p>`;
     const me = mine();
     $('l-ready').textContent = me?.ready ? 'Pas prêt' : 'Prêt';
     ($('l-start') as HTMLButtonElement).disabled = !net.allReady;

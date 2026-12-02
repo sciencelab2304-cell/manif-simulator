@@ -6,17 +6,17 @@ import * as T from '../core/textures';
 import { mulberry32 } from '../core/util';
 import { GeoBuilder, normGeo } from './geom';
 import * as L from './layout';
+import { LANDMARKS } from './landmarks';
 
 export interface Circle { x: number; z: number; r: number }
 export interface Box { x: number; z: number; hx: number; hz: number; id?: number }
 export interface PickupSpot { x: number; y: number; z: number; kind: string }
 
 const SHOPS = [
-  'BOULANGERIE MERCIER', 'PHARMACIE DU CENTRE', 'TABAC · PRESSE', 'BRASSERIE LE ZINC', 'OPTIQUE LUMIÈRE', 'BANQUE DES TANNEURS',
+  'BOULANGERIE MERCIER', 'PHARMACIE DU CENTRE', 'TABAC · PRESSE', 'BRASSERIE LE ZINC', 'OPTIQUE LUMIÈRE', 'BANQUE DU CENTRE',
   'FLEURS & CIE', 'LIBRAIRIE LA PLUME', 'CAFÉ DE LA GARE', 'BOUCHERIE ROUX', 'AGENCE IMMOBILIÈRE', 'PRIMEUR', 'CORDONNERIE',
-  'BAZAR DU COIN', 'TÉLÉPHONIE PLUS', 'ASSURANCES VALBRUNE', 'BIJOUTERIE ORLANE', 'LAVERIE', 'SUPÉRETTE', 'CRÊPERIE',
+  'BAZAR DU COIN', 'TÉLÉPHONIE PLUS', 'ASSURANCES MUTUELLES', 'BIJOUTERIE ORLANE', 'LAVERIE', 'SUPÉRETTE', 'CRÊPERIE',
 ];
-const STATION_HALF = 40; // half width of the station front on the station map
 const CAR_COLORS = [0x8c1d18, 0x1c2a44, 0xd8d8d2, 0x2b2b2b, 0x6d7275, 0x29452f, 0xb9b3a6, 0x3a5a7a, 0x4a2d1f, 0xe0dccf];
 
 export function groundY(x: number, z: number) {
@@ -55,7 +55,7 @@ export class City {
     this.chantier();
     this.terrace();
     this.walkways();
-    if (L.map.station) this.station(); else this.monument();
+    for (const k of L.map.landmarks) LANDMARKS[k].build(this);
     this.place();
     this.policeVans();
     this.bins();
@@ -70,7 +70,7 @@ export class City {
     const roadMat = new THREE.MeshStandardMaterial({ map: asp.map, normalMap: asp.normal, roughness: 0.92, metalness: 0 });
     asp.map.repeat.set(1, 1); asp.normal.repeat.set(1, 1);
     const sideMat = new THREE.MeshStandardMaterial({ map: side.map, normalMap: side.normal, roughness: 0.85, color: 0xd8d4cc });
-    const cobMat = new THREE.MeshStandardMaterial({ map: cob.map, normalMap: cob.normal, roughness: 0.8, normalScale: new THREE.Vector2(1.2, 1.2) });
+    const cobMat = new THREE.MeshStandardMaterial({ color: L.map.ground ?? 0xffffff, map: cob.map, normalMap: cob.normal, roughness: 0.8, normalScale: new THREE.Vector2(1.2, 1.2) });
 
     const roadG = new GeoBuilder();
     const flat = (g: GeoBuilder, x0: number, x1: number, z0: number, z1: number, y: number, s: number) => {
@@ -118,7 +118,7 @@ export class City {
     this.facadeMats = facades.map((f) => new THREE.MeshStandardMaterial({
       map: f.map, emissiveMap: f.emissive, emissive: new THREE.Color(1, 0.85, 0.6), emissiveIntensity: 0, roughness: 0.85, metalness: 0,
     }));
-    const mansardMat = new THREE.MeshStandardMaterial({ map: T.mansardTexture(), roughness: 0.55, metalness: 0.45 });
+    const mansardMat = new THREE.MeshStandardMaterial({ color: L.map.roof ?? 0xffffff, map: T.mansardTexture(), roughness: 0.55, metalness: 0.45 });
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd2c8b2, roughness: 0.9 });
     const railMat = new THREE.MeshStandardMaterial({ map: T.railTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.6, color: 0x222222 });
     const facadeGeos: THREE.BufferGeometry[][] = facades.map(() => []);
@@ -204,9 +204,9 @@ export class City {
       const sx0 = s < 0 ? -L.PLACE_HALF_X - 16 : L.PLACE_HALF_X, sx1 = s < 0 ? -L.PLACE_HALF_X : L.PLACE_HALF_X + 16;
       strip(sx0, sx1, L.PLACE_Z1, L.PLACE_Z0, [s < 0 ? 'px' : 'nx'], true);
     }
-    // the place's back facade (city hall-ish), around the station on the station map
-    if (L.map.station) for (const s of [-1, 1]) strip(s < 0 ? -L.PLACE_HALF_X - 16 : STATION_HALF, s < 0 ? -STATION_HALF : L.PLACE_HALF_X + 16, L.PLACE_Z1 - 16, L.PLACE_Z1, ['pz'], false);
-    else strip(-L.PLACE_HALF_X - 16, L.PLACE_HALF_X + 16, L.PLACE_Z1 - 16, L.PLACE_Z1, ['pz'], false);
+    // the place's back facades, minus what a monument (palace, harbour) puts there instead
+    const B = L.PLACE_HALF_X + 16, gap = Math.max(0, ...L.map.landmarks.map((k) => LANDMARKS[k].gap ?? 0));
+    for (const [a, b] of gap ? [[-B, -gap], [gap, B]] : [[-B, B]]) if (b > a) strip(a, b, L.PLACE_Z1 - 16, L.PLACE_Z1, ['pz'], false);
     // fill behind the cross-street blocks so the skyline has no holes
     for (const s of [-1, 1]) {
       const a = L.FACADE_X + D;
@@ -441,7 +441,7 @@ export class City {
   private busShelters() {
     const frameM = new THREE.MeshStandardMaterial({ color: 0x2d3a33, roughness: 0.4, metalness: 0.7 });
     const roofM = new THREE.MeshStandardMaterial({ color: 0x9aa6a0, roughness: 0.3, metalness: 0.4, transparent: true, opacity: 0.85 });
-    const adM = new THREE.MeshStandardMaterial({ map: T.signTexture('VALBRUNE · VILLE LUMIÈRE', '#273a6b', '#f1e6c8', 512, 128), emissive: 0xffffff, emissiveIntensity: 0.0 });
+    const adM = new THREE.MeshStandardMaterial({ map: T.signTexture(`${L.map.city.toUpperCase()} · VILLE LUMIÈRE`, '#273a6b', '#f1e6c8', 512, 128), emissive: 0xffffff, emissiveIntensity: 0.0 });
     adM.emissiveMap = adM.map;
     const x0 = L.ROAD_HALF + 2.9;
     for (const [x, z, yaw] of [[-x0, 8, Math.PI / 2], [x0, -42, -Math.PI / 2]] as [number, number, number][]) {
@@ -558,77 +558,13 @@ export class City {
   }
 
   // ------------------------------------------------------------------ place
-  /** Column with a statue in the middle of the place. */
-  private monument() {
-    const stone = new THREE.MeshStandardMaterial({ color: 0xcdbf9f, roughness: 0.8 });
-    const bronze = new THREE.MeshStandardMaterial({ color: 0x3c4a3a, roughness: 0.35, metalness: 0.9 });
-    const g = new THREE.Group();
-    const base1 = new THREE.Mesh(new THREE.BoxGeometry(9, 1.2, 9), stone); base1.position.y = 0.6;
-    const base2 = new THREE.Mesh(new THREE.BoxGeometry(5, 2.5, 5), stone); base2.position.y = 2.45;
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.15, 16, 20), stone); col.position.y = 11.7;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.8, 2.8), stone); cap.position.y = 20.1;
-    // allegorical statue (abstract silhouette): torso + raised arm with a torch
-    const statue = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 2.6, 10), bronze); body.position.y = 1.3;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 10), bronze); head.position.y = 2.9;
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.6, 8), bronze); arm.position.set(0.45, 3.2, 0); arm.rotation.z = -0.35;
-    const torch = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, 10), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.3 }));
-    torch.position.set(0.75, 4.1, 0);
-    statue.add(body, head, arm, torch); statue.position.y = 20.5;
-    g.add(base1, base2, col, cap, statue);
-    g.position.set(L.MONUMENT.x, 0, L.MONUMENT.z);
-    g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
-    this.root.add(g);
-    ctx.physics.addStaticBox(L.MONUMENT.x, 0.6, L.MONUMENT.z, 4.5, 0.6, 4.5);
-    ctx.physics.addStaticBox(L.MONUMENT.x, 6, L.MONUMENT.z, 2.5, 6, 2.5);
-    this.boxes.push({ x: L.MONUMENT.x, z: L.MONUMENT.z, hx: 4.8, hz: 4.8 });
-  }
-
-  /** Railway station closing the place: stone front with a lit arched window, clock tower, glass vault behind. */
-  private station() {
-    const Z = L.PLACE_Z1, W = STATION_HALF, P = ctx.physics;
-    const stone = new THREE.MeshStandardMaterial({ color: 0xc9c1ae, roughness: 0.85 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.45, side: THREE.DoubleSide,
-      emissive: 0xffd9a0, emissiveIntensity: 0 });
-    const pane = new THREE.MeshStandardMaterial({ color: 0x334048, roughness: 0.2, metalness: 0.5, emissive: 0xffc878, emissiveIntensity: 0 });
-    const clock = new THREE.MeshStandardMaterial({ color: 0xf2eee2, roughness: 0.5, emissive: 0xfff1d0, emissiveIntensity: 0 });
-    this.glows.push(glass, pane, clock);
-    const g = new GeoBuilder();
-    const solid = (x0: number, x1: number, y1: number, z0: number, z1: number) => {
-      g.box(x0, x1, 0, y1, z0, z1, 4, 4, true);
-      P.addStaticBox((x0 + x1) / 2, y1 / 2, (z0 + z1) / 2, (x1 - x0) / 2, y1 / 2, (z1 - z0) / 2);
-      this.buildingRects.push({ x0, x1, z0, z1 });
-    };
-    solid(-W, W, 16, Z - 8, Z); // front
-    solid(-6, 6, 21, Z - 8, Z - 1); // pediment with the clock
-    solid(-W, -W + 8, 32, Z - 10, Z + 0.5); // clock tower
-    const body = new THREE.Mesh(g.build(), stone); body.castShadow = true; body.receiveShadow = true; this.root.add(body);
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
-      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); this.root.add(m); return m;
-    };
-    add(new THREE.CircleGeometry(11, 32, 0, Math.PI), pane, 0, 3, Z + 0.03); // great arched window
-    for (let x = -W + 12; x < W - 4; x += 6) if (Math.abs(x) > 13) add(new THREE.PlaneGeometry(3, 6), pane, x, 4, Z + 0.03); // doors and side windows
-    for (const [x, y, r] of [[0, 18.5, 2], [-W + 4, 27, 2.4]]) {
-      add(new THREE.CircleGeometry(r, 24), clock, x, y, Z + 0.06 + (x ? 0.5 : -1));
-      const hand = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
-      add(new THREE.BoxGeometry(0.12, r * 0.8, 0.04).translate(0, r * 0.4, 0), hand, x, y, Z + 0.1 + (x ? 0.5 : -1)).rotation.z = -0.9;
-      add(new THREE.BoxGeometry(0.16, r * 0.55, 0.04).translate(0, r * 0.27, 0), hand, x, y, Z + 0.1 + (x ? 0.5 : -1)).rotation.z = 2.6;
-    }
-    // the great glass vault over the platforms, rising above the front
-    const vault = add(new THREE.CylinderGeometry(19, 19, 70, 24, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), glass, 0, 12, Z - 8 - 35);
-    vault.renderOrder = 2;
-    const ribs = new THREE.InstancedMesh(new THREE.TorusGeometry(19, 0.25, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x2e3a40, metalness: 0.7, roughness: 0.4 }), 8);
-    for (let i = 0; i < 8; i++) ribs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 12, Z - 8 - i * 10));
-    this.root.add(ribs);
-  }
-
   /** Benches and loose cobbles on the place. */
   private place() {
     // loose cobbles on the place (dépaver)
-    for (const [x, z] of [[-20, -232], [22, -262], [-8, -270], [30, -220]]) this.paveSpots.push(new THREE.Vector3(x, 0, z));
+    for (const [x, z] of [[-20, -232], [24, -262], [-34, -276], [30, -220]]) this.paveSpots.push(new THREE.Vector3(x, 0, z));
     // benches
     const benchM = new THREE.MeshStandardMaterial({ color: 0x3b4a3a, roughness: 0.6, metalness: 0.4 });
-    for (const [x, z, r] of [[-12, -240, Math.PI / 2], [12, -256, -Math.PI / 2], [-30, -268, 0], [30, -230, Math.PI]]) {
+    for (const [x, z, r] of [[-28, -240, Math.PI / 2], [28, -256, -Math.PI / 2], [-30, -282, 0], [34, -230, Math.PI]]) {
       const b = new THREE.Mesh(new THREE.BoxGeometry(2, 0.45, 0.6), benchM); b.position.set(x, 0.25, z); b.rotation.y = r; b.castShadow = true;
       this.root.add(b); ctx.physics.addStaticBox(x, 0.25, z, r === 0 || r === Math.PI ? 1 : 0.3, 0.25, r === 0 || r === Math.PI ? 0.3 : 1);
     }
@@ -690,7 +626,7 @@ export class City {
     for (const [x, z, k] of [[-12.5, 30, 'mortier'], [12.4, 22, 'fusee'], [12.8, -20, 'mortier'], [-12.6, -10, 'fusee'], [-12.7, -48, 'fusee'], [12.5, -40, 'mortier'],
       [12.6, -78, 'mortier'], [-12.5, -70, 'fusee'], [-12.4, -105, 'fusee'], [12.6, -95, 'mortier'],
       [12.7, 10, 'panneau'], [-12.8, -30, 'panneau'], [-12.5, -2, 'serum'], [12.5, -60, 'masque'], [-13, -120, 'fumigene']] as [number, number, string][]) {
-      this.pickupSpots.push({ x: Math.sign(x) * (Math.abs(x) - 12.5 + L.SIDE), y: 0.25, z, kind: k }); // listed for the boulevard des Tanneurs
+      this.pickupSpots.push({ x: Math.sign(x) * (Math.abs(x) - 12.5 + L.SIDE), y: 0.25, z, kind: k }); // listed for the widest avenue (Paris)
     }
   }
 

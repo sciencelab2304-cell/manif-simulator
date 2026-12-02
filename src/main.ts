@@ -90,7 +90,7 @@ function start(c: Camp) {
   audio.setVolume(settings.volume);
   audio.resume();
   if (isTouch) enterFullscreen(); else input.lock();
-  busy(true, 'Construction de Valbrune… (quelques secondes)');
+  busy(true, 'Construction de la ville… (quelques secondes)');
   $('lobby').classList.add('hidden');
   $('menu').classList.remove('hidden');
   // multiplayer: the menus lead back to the main menu, and the match keeps running behind the pause screen

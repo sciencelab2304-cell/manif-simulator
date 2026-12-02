@@ -13,7 +13,7 @@ const CALM_OK: ThrowKind[] = ['fumigene'];
 const LIGHTER = 'briquet';
 type Slot = ThrowKind | typeof LIGHTER;
 
-const SLOGANS = ['« On lâche rien ! »', '« Valbrune debout ! »', '« Tous ensemble, tous ensemble ! »', '« Et un, et deux, et trois… »', '« Des sous pour les salaires ! »'];
+const SLOGANS = ['« On lâche rien ! »', '« On est là ! »', '« Tous ensemble, tous ensemble ! »', '« Et un, et deux, et trois… »', '« Des sous pour les salaires ! »'];
 const INSULTS = ['« Rentrez chez vous ! »', '« Dégagez ! »', '« Bande de robots ! »', '« Lâches ! »', '« Honte à vous ! »'];
 
 const _v = new THREE.Vector3();

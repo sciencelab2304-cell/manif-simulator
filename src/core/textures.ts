@@ -337,3 +337,37 @@ export function brokenGlassTexture() {
   for (let i = 0; i < 20; i++) { g.beginPath(); g.moveTo(rnd() * 40, rnd() * S); g.lineTo(rnd() * 80, rnd() * S); g.stroke(); }
   return tex(c, true, false);
 }
+
+// ---------------------------------------------------------------- landmarks
+/** Iron lattice (Eiffel tower, Fourvière tower): crossed girders on a transparent background, an arch at the foot if asked. */
+export function latticeTexture(arch = false) {
+  const W = 128, H = arch ? 128 : 128;
+  const c = canvas(W, H), g = c.getContext('2d')!;
+  g.strokeStyle = '#fff'; g.lineWidth = 7;
+  g.strokeRect(0, 0, W, H);
+  for (const [a, b] of [[0, W], [W, 0]]) { g.beginPath(); g.moveTo(a, 0); g.lineTo(b, H); g.stroke(); }
+  g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 10, H); g.fillRect(W - 10, 0, 10, H); // corner girders
+  if (arch) {
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.ellipse(W / 2, H, W / 2 - 14, H * 0.62, 0, Math.PI, 0); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    g.lineWidth = 9; g.beginPath(); g.ellipse(W / 2, H, W / 2 - 14, H * 0.62, 0, Math.PI, 0); g.stroke();
+  }
+  const t = tex(c);
+  t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; // thin girders must not fade out with distance
+  return t;
+}
+
+/** Occitan cross inlaid in the paving of the place du Capitole (Toulouse). */
+export function occitanCrossTexture() {
+  const S = 512, c = canvas(S, S), g = c.getContext('2d')!, m = S / 2;
+  g.fillStyle = '#c9a23a'; g.strokeStyle = '#5a4512'; g.lineWidth = 4;
+  for (let k = 0; k < 4; k++) {
+    g.save(); g.translate(m, m); g.rotate(k * Math.PI / 2);
+    g.beginPath(); g.moveTo(-14, 0); g.lineTo(-62, -200); g.quadraticCurveTo(0, -170, 62, -200); g.lineTo(14, 0); g.closePath(); g.fill(); g.stroke();
+    for (const [x, y] of [[-66, -212], [0, -226], [66, -212]]) { g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.restore();
+  }
+  return tex(c, true, false);
+}

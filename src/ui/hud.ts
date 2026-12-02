@@ -10,7 +10,7 @@ const $ = (id: string) => document.getElementById(id)!;
 
 export class Hud {
   root = $('hud');
-  constructor() { $('mapname').textContent = L.map.name; }
+  constructor() { $('mapname').textContent = `${L.map.city} · ${L.map.name}`; }
   private promptEl = $('prompt');
   private promptMsg = '';
   private promptMsgT = 0;

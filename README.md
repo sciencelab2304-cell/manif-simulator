@@ -1,7 +1,7 @@
-# Manif Simulator — Valbrune
+# Manif Simulator
 
 Jeu de manifestation en vue à la première personne (PEGI 18), jouable dans le navigateur.
-Ville, lieux et personnages **fictifs**, à Valbrune : trois cartes (boulevard des Tanneurs, quartier des Remparts, parvis de la gare).
+Six cartes dans de grandes villes françaises (Paris, Marseille, Lyon, Bordeaux, Toulouse, Lille), avec leurs monuments modélisés en code. Personnages fictifs.
 
 On choisit son camp au début : **manifestant** ou **CRS**. La partie commence dans le calme,
 une jauge de tension monte avec le temps et les actions de chacun, puis ça part en cacahuète.
@@ -103,7 +103,7 @@ src/
   net/                    multijoueur : liaison PeerJS et salon, actions des joueurs, synchronisation hôte → clients, avatars des joueurs
   game.ts                 boucle de jeu, objectifs, écran de fin, hélicoptère
   core/                   contexte partagé, physique (rapier), entrées clavier/souris/tactile, détection mobile, réglages, textures, utilitaires
-  world/                  cartes, plan de la ville, ciel jour/nuit, construction de la rue et de la place
+  world/                  cartes (villes), plan de la ville, ciel jour/nuit, construction de la rue et de la place, monuments (landmarks.ts)
   meta/                   progression hors partie : sauvegarde, niveaux et gains, boutique et améliorations, défis, pubs récompensées
   destruction/            vitrines, abribus, voitures et poubelles qui brûlent, barricades, objets dynamiques
   npc/                    corps (visage, mains, chaussures, silhouettes variées, accessoires) et animations (instancing), ragdolls, PNJ, IA de la foule et des CRS
@@ -149,7 +149,7 @@ ou tenir la place 10 minutes (si 12 manifestants l'envahissent, c'est perdu). Le
 Tout est sauvegardé dans le navigateur (`localStorage`, clé `manif-progress-v1`) ; « Réinitialiser la progression » dans les Réglages remet tout à zéro.
 
 - **Pavés d'or** (la monnaie, affichée en haut du menu) : gagnés en fin de partie (participation, victoire, éliminations, coups au but, interpellations, survie), avec les défis, à chaque niveau et avec les pubs récompensées. Un emplacement « Acheter des Pavés d'or · bientôt » est prévu, sans paiement pour l'instant.
-- **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Remparts au niveau 3, Gare au niveau 5).
+- **Niveaux et XP** : barre dans le menu et en fin de partie. Chaque niveau rapporte des Pavés d'or ; certains débloquent des skins ou des cartes (Lyon au niveau 2, Bordeaux au 3, Toulouse au 4, Lille au 5).
 - **Boutique** : tenues, têtes (casques, mais aussi haut-de-forme, sombrero, couronne, perruque afro, bicorne…), visage (lunettes, moustache, nez de clown), dos (cape, ailes d'ange, bouée canard) et skins d'armes séparés pour chaque camp (visibles par les autres joueurs en ligne), et 5 améliorations permanentes à 5 paliers, au prix croissant (munitions de départ, chargeurs, vie max, rechargement, résistance). Dans la foule, quelques manifestants (environ 8 %) viennent aussi déguisés.
 - **En ligne** : les améliorations sont plafonnées au palier 2 ; l'hôte peut cocher « partie équilibrée » pour les couper, ainsi que les bonus de départ.
 - **Défis** : 3 quotidiens (renouvelés à minuit), 3 de la semaine (le lundi) et des succès permanents ; la récompense se récupère dans l'écran « Défis ».
@@ -159,13 +159,17 @@ Tout est sauvegardé dans le navigateur (`localStorage`, clé `manif-progress-v1
 
 Même histoire sur chaque carte : le cortège descend une rue vers une place tenue par la police. Choix sous le titre du menu ; en ligne, c'est l'hôte qui choisit dans le salon.
 
-| Carte | Ambiance | Débloquée |
+| Ville | Parcours et monuments | Débloquée |
 |---|---|---|
-| Boulevard des Tanneurs | grand boulevard haussmannien, voitures garées, fin d'après-midi (16h30) | d'emblée |
-| Quartier des Remparts | rues étroites en briques et crépis, sans voitures ni arbres, à la tombée du jour (18h36) : corps à corps | niveau 3 |
-| Parvis de la gare | large avenue, de nuit (21h), devant la gare, son horloge et sa grande verrière | niveau 5 |
+| Paris | avenue des Champs-Élysées jusqu'à la place de l'Étoile : Arc de Triomphe (on passe sous l'arche), tour Eiffel au loin, dorée la nuit ; 16h30 | d'emblée |
+| Marseille | la Canebière jusqu'au Vieux-Port : quais, bateaux, ombrière miroir, Notre-Dame de la Garde sur sa colline ; 17h30 | d'emblée |
+| Lyon | rue de la République jusqu'à la place Bellecour (sol rouge) : Louis XIV à cheval, basilique de Fourvière et tour métallique ; 18h36 | niveau 2 |
+| Bordeaux | cours du Chapeau-Rouge jusqu'à la place de la Bourse : palais de la Bourse, fontaine des Trois Grâces, miroir d'eau ; de nuit, 21h | niveau 3 |
+| Toulouse | rue d'Alsace-Lorraine jusqu'à la place du Capitole : façade de brique rose et colonnes, croix occitane au sol, clocher de Saint-Sernin ; 18h | niveau 4 |
+| Lille | rue Faidherbe jusqu'à la Grand'Place : colonne de la Déesse, beffroi ; 17h | niveau 5 |
 
-Les largeurs de rue, hauteurs d'immeubles, couleurs et heure de départ viennent de `src/world/maps.ts` ; `layout.ts` (`setMap`) et `city.ts` placent tout en fonction de ces largeurs.
+Les monuments sont dans `src/world/landmarks.ts` : sur la place (solides, la foule les contourne), fermant la place (ils remplacent les façades du fond) ou à l'horizon (sans brouillard, pour rester visibles au-dessus des toits). Chaque carte liste les siens dans `maps.ts`.
+Les largeurs de rue, hauteurs d'immeubles, couleurs (façades, toits, sol de la place) et heure de départ viennent de `src/world/maps.ts` ; `layout.ts` (`setMap`) et `city.ts` placent tout en fonction de ces largeurs.
 
 ## Commandes
 

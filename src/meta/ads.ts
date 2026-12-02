@@ -27,7 +27,7 @@ const simulated: AdProvider = (done) => {
   const el = document.createElement('div');
   el.id = 'ad';
   el.innerHTML = `<div class="ad-tag">Publicité</div>
-    <div class="ad-body"><div class="ad-logo">☕</div><b>Café de la Concorde-Neuve</b><span>Le meilleur crème de Valbrune, depuis 1923.</span><small>(publicité simulée : un vrai réseau de pubs la remplacera)</small></div>
+    <div class="ad-body"><div class="ad-logo">☕</div><b>Café du Commerce</b><span>Le meilleur crème de la ville, depuis 1923.</span><small>(publicité simulée : un vrai réseau de pubs la remplacera)</small></div>
     <div class="ad-count"></div><button class="ad-close hidden">Fermer</button>`;
   document.body.appendChild(el);
   const count = el.querySelector('.ad-count')!, close = el.querySelector('.ad-close')!;

@@ -14,7 +14,7 @@ export type PoliceMode = 'hold' | 'advance' | 'charge' | 'regroup';
 
 interface Banner { a: NPC; b: NPC; mesh: THREE.Mesh; fallen: boolean }
 
-const BANNERS = ['VALBRUNE DEBOUT', 'ON LÂCHE RIEN', 'DES SALAIRES, PAS DES MISÈRES', 'NOS VIES VALENT PLUS', 'TOUS ENSEMBLE'];
+const BANNERS = ['DEBOUT !', 'ON LÂCHE RIEN', 'DES SALAIRES, PAS DES MISÈRES', 'NOS VIES VALENT PLUS', 'TOUS ENSEMBLE'];
 const BANNER_COLS: [string, string][] = [['#c0251c', '#ffffff'], ['#f2efe6', '#b81d14'], ['#1d1d1d', '#f2efe6'], ['#2a5a9a', '#ffffff'], ['#e3c11a', '#1d1d1d']];
 
 /** Walking pace of the march (m/s) and of its head: about a minute from the start to the police line. */
@@ -161,7 +161,7 @@ export class Crowd {
       const row = this.banners.length;
       a.data.banner = b.data.banner = true;
       const [bg, fg] = BANNER_COLS[row % BANNER_COLS.length];
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.85), new THREE.MeshStandardMaterial({ map: bannerTexture(BANNERS[row], bg, fg), side: THREE.DoubleSide, roughness: 0.9 }));
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.85), new THREE.MeshStandardMaterial({ map: bannerTexture(row ? BANNERS[row] : `${L.map.city.toUpperCase()} DEBOUT`, bg, fg), side: THREE.DoubleSide, roughness: 0.9 }));
       mesh.castShadow = true;
       ctx.scene.add(mesh);
       this.banners.push({ a, b, mesh, fallen: false });
