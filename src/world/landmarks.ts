@@ -103,7 +103,7 @@ function arc(c: City) {
 
 /**
  * Eiffel tower in the middle of the square the avenue crosses (scaled to the game): the march goes between its four
- * legs, and a staircase on the east side climbs to the first floor, a gallery over the crowd. Golden at night.
+ * legs, round a spiral staircase in the middle that climbs through the first floor, a gallery over the crowd. Golden at night.
  */
 function eiffel(c: City) {
   const Z = (L.CROSS_Z0 + L.CROSS_Z1) / 2, B = 14, Y = 14, W = 15, P = ctx.physics, col = 0x6e5340;
@@ -124,33 +124,38 @@ function eiffel(c: City) {
     const a = (i * Math.PI) / 2, g = new THREE.TorusGeometry(9, 0.45, 6, 24, Math.PI).rotateY(a);
     k.add(legs, g, Math.sin(a) * B * 0.78, 4, Z + Math.cos(a) * B * 0.78);
   }
-  // first floor: a deck with a railing all round, open on the east where the stairs arrive
-  k.box(deck, 0, Y, Z, 2 * W, 1.2, 2 * W);
-  P.addStaticBox(0, Y + 0.6, Z, W, 0.6, W);
-  const fence = (x0: number, x1: number, z0: number, z1: number) => {
+  // first floor: a deck with a railing all round and a well in the middle where the spiral staircase comes out
+  const HOLE = 3.4, fence = (x0: number, x1: number, z0: number, z1: number) => {
     k.box(rail, (x0 + x1) / 2, Y + 1.2, (z0 + z1) / 2, Math.max(0.08, x1 - x0), 1.1, Math.max(0.08, z1 - z0));
     P.addStaticBox((x0 + x1) / 2, Y + 1.75, (z0 + z1) / 2, Math.max(0.04, (x1 - x0) / 2), 0.55, Math.max(0.04, (z1 - z0) / 2));
   };
-  const SX0 = W + 3.5, SX1 = SX0 + 3, STEPS = 42, TREAD = 0.45, Z0 = Z + 35, ZT = Z0 - STEPS * TREAD; // the staircase, going down to the north
-  fence(-W, -W, Z - W, Z + W); fence(-W, W, Z - W, Z - W); fence(-W, W - 0.5, Z + W, Z + W); fence(W, W, Z - W, Z + 9.5);
+  for (const [x0, x1, z0, z1] of [[-W, W, HOLE, W], [-W, W, -W, -HOLE], [-W, -HOLE, -HOLE, HOLE], [HOLE, W, -HOLE, HOLE]]) {
+    k.box(deck, (x0 + x1) / 2, Y, Z + (z0 + z1) / 2, x1 - x0, 1.2, z1 - z0);
+    P.addStaticBox((x0 + x1) / 2, Y + 0.6, Z + (z0 + z1) / 2, (x1 - x0) / 2, 0.6, (z1 - z0) / 2);
+  }
+  fence(-W, -W, Z - W, Z + W); fence(W, W, Z - W, Z + W); fence(-W, W, Z - W, Z - W); fence(-W, W, Z + W, Z + W);
+  fence(-HOLE, HOLE, Z - HOLE, Z - HOLE); fence(-HOLE, HOLE, Z + HOLE, Z + HOLE); fence(-HOLE, -HOLE, Z - HOLE, Z + HOLE); // the well, open on the east
+  fence(HOLE, HOLE, Z - HOLE, Z - 0.8); fence(HOLE, HOLE, Z + 0.8, Z + HOLE);
   // upper tower: second floor, then the spire (out of reach)
   k.add(iron(c, col, 2, 2, false, true), frustum(11, 5.5, Y + 1.2, 42, true), 0, 0, Z);
   k.box(deck, 0, 42, Z, 13, 1.4, 13);
   k.add(iron(c, col, 1, 5, false, true), frustum(5, 2, 43.4, 82, true), 0, 0, Z);
   k.box(deck, 0, 82, Z, 3.4, 4, 3.4);
   k.add(deck, new THREE.CylinderGeometry(0.25, 0.4, 12, 6), 0, 92, Z);
-  // the staircase: solid steps (the player's autostep climbs them), a landing joining the deck, rails
-  for (let i = 0; i < STEPS; i++) {
-    const h = ((i + 1) * (Y + 1.2)) / STEPS, z1 = Z0 - i * TREAD;
-    k.box(step, (SX0 + SX1) / 2, 0, z1 - TREAD / 2, 3, h, TREAD);
-    P.addStaticBox((SX0 + SX1) / 2, h / 2, z1 - TREAD / 2, 1.5, h / 2, TREAD / 2);
+  // the spiral staircase: floating steps round a post (the player's autostep climbs them), 16 a turn; the last one
+  // points east, at the opening of the well
+  const N = 51, R0 = 0.7, R1 = 3.3, TURN = 16, rise = (Y + 1.2) / N, rm = (R0 + R1) / 2, hand: THREE.Vector3[] = [];
+  k.add(step, new THREE.CylinderGeometry(R0, R0, Y + 1.2, 12), 0, (Y + 1.2) / 2, Z);
+  P.addStaticCylinder(0, (Y + 1.2) / 2, Z, (Y + 1.2) / 2, R0);
+  for (let i = 0; i < N; i++) {
+    const a = ((i - N + 1) * 2 * Math.PI) / TURN, top = (i + 1) * rise, x = Math.cos(a) * rm, z = Z - Math.sin(a) * rm;
+    k.box(step, x, top - 0.25, z, R1 - R0, 0.25, 1.2, a);
+    P.addStaticBox(x, top - 0.125, z, (R1 - R0) / 2, 0.125, 0.6, a);
+    k.box(rail, Math.cos(a) * (R1 - 0.05), top, Z - Math.sin(a) * (R1 - 0.05), 0.06, 1, 0.06);
+    hand.push(new THREE.Vector3(Math.cos(a) * (R1 - 0.05), top + 1, Z - Math.sin(a) * (R1 - 0.05)));
   }
-  k.box(deck, (W - 0.5 + SX1) / 2, Y, (ZT + Z + 9.5) / 2, SX1 - W + 0.5, 1.2, ZT - Z - 9.5);
-  P.addStaticBox((W - 0.5 + SX1) / 2, Y + 0.6, (ZT + Z + 9.5) / 2, (SX1 - W + 0.5) / 2, 0.6, (ZT - Z - 9.5) / 2);
-  fence(SX1, SX1, Z + 9.5, ZT); fence(W - 0.5, SX0, ZT, ZT);
-  fence(W, SX1, Z + 9.5, Z + 9.5);
-  for (const x of [SX0, SX1]) k.add(rail, new THREE.PlaneGeometry(Math.hypot(STEPS * TREAD, Y), 1).rotateX(0).rotateZ(Math.atan2(Y, STEPS * TREAD)).rotateY(Math.PI / 2), x, Y / 2 + 1, (Z0 + ZT) / 2);
-  c.boxes.push({ x: (SX0 + SX1) / 2, z: (Z0 + ZT) / 2, hx: 1.8, hz: (Z0 - ZT) / 2 + 0.3 });
+  k.add(std(0x3b2c22, { metalness: 0.5 }), new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hand), N * 3, 0.05, 5));
+  c.circles.push({ x: 0, z: Z, r: R1 + 0.6 });
   // a pavement ring round the tower, and a reward up there
   k.add(std(0xcfc6b4, { roughness: 0.9 }), new THREE.RingGeometry(26, 28, 48).rotateX(-Math.PI / 2), 0, 0.01, Z);
   for (const [x, kind] of [[-6, 'mortier'], [6, 'fusee']] as const) c.pickupSpots.push({ x, y: Y + 1.5, z: Z - 8, kind });

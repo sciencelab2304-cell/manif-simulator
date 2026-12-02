@@ -160,7 +160,7 @@ Même histoire sur chaque carte : le cortège descend une rue vers une place ten
 
 | Ville | Parcours et monuments | Débloquée |
 |---|---|---|
-| Paris | avenue haussmannienne qui traverse une grande place autour de la tour Eiffel : le cortège passe entre ses quatre pieds, un escalier à l'est monte au premier étage (une galerie au-dessus de la foule, avec un mortier et une fusée) ; puis l'avenue file vers la place de l'Étoile et l'Arc de Triomphe (on passe sous l'arche) ; 16h30 | d'emblée |
+| Paris | avenue haussmannienne qui traverse une grande place autour de la tour Eiffel : le cortège passe entre ses quatre pieds et autour d'un escalier en colimaçon qui monte au milieu du premier étage (une galerie au-dessus de la foule, avec un mortier et une fusée) ; puis l'avenue file vers la place de l'Étoile et l'Arc de Triomphe (on passe sous l'arche) ; 16h30 | d'emblée |
 | Marseille | quai du Port : l'eau et les bateaux à la place des immeubles de droite ; un ponton caché le long du quai (on y descend par une passerelle, avec un recoin de munitions) mène derrière les CRS ; Vieux-Port, Notre-Dame de la Garde ; 17h30 | d'emblée |
 | Lyon | rue de la République, étroite et piétonne ; des traboules traversent les immeubles de gauche vers une ruelle parallèle qui débouche sur Bellecour (sol rouge, Louis XIV à cheval), Fourvière ; 18h36 | niveau 3 |
 | Bordeaux | cours du Chapeau-Rouge coupé par une rue où passe un tram toutes les 40 s (cloche et alerte avant ; il renverse ceux qui restent sur les rails), passerelles ; place de la Bourse, Trois Grâces, miroir d'eau ; de nuit, 21h | niveau 5 |
