@@ -7,8 +7,8 @@ interface Line { call: MediaConnection; el?: HTMLAudioElement; ok: boolean; dead
 const NEAR = 8, FAR = 60, TEAM = 0.4; // metres; teammates never drop below 40 % (radio)
 
 /**
- * Voice chat: a WebRTC audio call (PeerJS) between every two players. Push-to-talk [B] in a match, or the open mic of
- * the lobby and of the phone's "Micro" button. Voices fade with distance, teammates stay audible like a radio.
+ * Voice chat: a WebRTC audio call (PeerJS) between every two players. One press opens the mic, the next closes it: [B] in
+ * a match, the lobby button, the phone's "Micro" button. Voices fade with distance, teammates stay audible like a radio.
  * Networks that block WebRTC (school Wi-Fi) block the voice too: the relay carries the game, not the voice, and the
  * match goes on without it.
  */
@@ -19,9 +19,8 @@ export class Voice {
   private mic: MediaStreamTrack | null = null;
   /** setting "Chat vocal" */
   on = true;
-  /** mic open (lobby, phone button); in a match on a computer, [B] held */
+  /** mic open ([B], lobby button, phone button) */
   open = true;
-  push = false;
   denied = false;
   private asking = false;
   onChange = () => {};
@@ -83,8 +82,8 @@ export class Voice {
     return this.open && !!this.mic;
   }
 
-  /** The mic sends sound only while the player talks. */
-  get talking() { return !!this.mic && this.on && (this.open || this.push); }
+  /** The mic sends sound only while it is open. */
+  get talking() { return !!this.mic && this.on && this.open; }
 
   /** Players heard, reached and blocked by the network. */
   get state() {

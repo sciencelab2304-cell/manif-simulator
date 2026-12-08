@@ -74,7 +74,7 @@ export class Sync {
     if (!net.multi) return;
     net.handler = (m, from) => this.receive(m, from);
     if (net.isHost) this.relay();
-    if (net.voice) net.voice.open = false; // in a match: push-to-talk, or the phone's Micro button
+    if (net.voice) net.voice.open = false; // a match starts mic closed: [B] or the phone's Micro button opens it
   }
 
   // ------------------------------------------------------------------ per frame
@@ -97,8 +97,7 @@ export class Sync {
   private voices() {
     const v = ctx.net.voice;
     if (!v) return;
-    v.push = ctx.input.down('KeyB');
-    if (v.push && !v.hasMic) v.askMic();
+    if (ctx.input.hit('KeyB')) v.toggle();
     const me = ctx.player.pos;
     const humans = ctx.crowd.all.filter((n) => n.data.human);
     const speaking = v.update((peer) => {
@@ -106,7 +105,7 @@ export class Sync {
       return n ? { d: n.pos.distanceTo(me), team: n.camp === ctx.camp } : null;
     });
     const names = speaking.map((id) => ctx.net.members.find((m) => m.id === id)?.name ?? '?');
-    const text = (v.talking ? '<div class="me">🎙 Vous parlez</div>' : '') + names.map((n) => `<div>🔊 ${n.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</div>`).join('');
+    const text = (v.talking ? '<div class="me">🎙 Micro ouvert</div>' : '') + names.map((n) => `<div>🔊 ${n.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</div>`).join('');
     if (text !== this.voiceText) document.getElementById('voice')!.innerHTML = this.voiceText = text;
     const s = v.state;
     if (!this.voiceWarned && v.on && s.blocked && !s.ok) {
