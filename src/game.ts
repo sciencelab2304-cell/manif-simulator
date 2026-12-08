@@ -142,6 +142,7 @@ export class Game {
     $('keys').innerHTML = (camp === 'police'
       ? ['[G] Charge', '[T] Avancer', '[V] Tenir', '[F] Menotter', '[E] Canon à eau']
       : ['[I] Slogan', '[E] Ramasser', '[F] Barricade / feu', '[H] Medic', '[M] Masque']).join('<br>');
+    if (net.multi) { CONTROLS[camp].splice(-1, 0, ['B (maintenir)', 'parler au chat vocal']); $('keys').innerHTML += '<br>[B] Parler'; }
     $('controls').innerHTML = CONTROLS[camp].map(([k, v]) => `<div><kbd>${k}</kbd> ${v}</div>`).join('');
     ctx.sky.update(L.hourAt(0), ctx.player.pos);
   }

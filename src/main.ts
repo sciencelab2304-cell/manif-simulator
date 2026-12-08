@@ -26,18 +26,21 @@ $('hud').addEventListener('touchend', (e) => { if (e.timeStamp - lastTap < 300) 
 // ------------------------------------------------------------------ settings UI
 const sens = $('s-sens') as HTMLInputElement, vol = $('s-vol') as HTMLInputElement, fov = $('s-fov') as HTMLInputElement;
 const quality = $('s-quality') as HTMLSelectElement, blood = $('s-blood') as HTMLInputElement, invert = $('s-invert') as HTMLInputElement, third = $('s-third') as HTMLInputElement;
+const voice = $('s-voice') as HTMLInputElement;
 sens.value = String(settings.sensitivity); vol.value = String(settings.volume); fov.value = String(settings.fov);
-quality.value = settings.quality; blood.checked = settings.blood; invert.checked = settings.invertY; third.checked = settings.thirdPerson;
+quality.value = settings.quality; blood.checked = settings.blood; invert.checked = settings.invertY; third.checked = settings.thirdPerson; voice.checked = settings.voice;
 const sync = () => {
   settings.sensitivity = +sens.value; settings.volume = +vol.value; settings.fov = +fov.value;
-  settings.quality = quality.value as typeof settings.quality; settings.blood = blood.checked; settings.invertY = invert.checked; settings.thirdPerson = third.checked;
+  settings.quality = quality.value as typeof settings.quality; settings.blood = blood.checked; settings.invertY = invert.checked; settings.thirdPerson = third.checked; settings.voice = voice.checked;
   saveSettings(settings);
   audio?.setVolume(settings.volume);
+  if (net.voice) net.voice.on = settings.voice;
 };
-for (const el of [sens, vol, fov, quality, blood, invert, third]) el.addEventListener('input', sync);
+for (const el of [sens, vol, fov, quality, blood, invert, third, voice]) el.addEventListener('input', sync);
 
 // ------------------------------------------------------------------ menu: name, camp, mode
 const net = new Net();
+ctx.net = net; // tests reach it through window.__manif before a match
 const campButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.camp'));
 const modeButtons = ['m-solo', 'm-create', 'm-join'].map((id) => $(id) as HTMLButtonElement);
 const pseudo = $('pseudo') as HTMLInputElement, codeInput = $('m-code') as HTMLInputElement;
@@ -59,6 +62,7 @@ async function online(how: 'create' | 'join', wanted?: string) {
   try {
     if (how === 'create') await net.create(name(), camp, wanted); else await net.join(code, name(), camp, (msg) => busy(true, msg));
     busy(false);
+    sync();
     showLobby(net, start);
   } catch (e) {
     net.leave();

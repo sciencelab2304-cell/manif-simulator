@@ -74,6 +74,7 @@ export class Sync {
     if (!net.multi) return;
     net.handler = (m, from) => this.receive(m, from);
     if (net.isHost) this.relay();
+    if (net.voice) net.voice.open = false; // in a match: push-to-talk, or the phone's Micro button
   }
 
   // ------------------------------------------------------------------ per frame
@@ -87,6 +88,31 @@ export class Sync {
       this.mirror(dt);
     }
     this.nameplates();
+    this.voices();
+  }
+
+  private voiceText = '';
+  private voiceWarned = false;
+  /** Voice chat: volume by distance, who is speaking, a word when the network blocks it. */
+  private voices() {
+    const v = ctx.net.voice;
+    if (!v) return;
+    v.push = ctx.input.down('KeyB');
+    if (v.push && !v.hasMic) v.askMic();
+    const me = ctx.player.pos;
+    const humans = ctx.crowd.all.filter((n) => n.data.human);
+    const speaking = v.update((peer) => {
+      const n = humans.find((h) => (h.data.human as { peer: string }).peer === peer);
+      return n ? { d: n.pos.distanceTo(me), team: n.camp === ctx.camp } : null;
+    });
+    const names = speaking.map((id) => ctx.net.members.find((m) => m.id === id)?.name ?? '?');
+    const text = (v.talking ? '<div class="me">🎙 Vous parlez</div>' : '') + names.map((n) => `<div>🔊 ${n.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}</div>`).join('');
+    if (text !== this.voiceText) document.getElementById('voice')!.innerHTML = this.voiceText = text;
+    const s = v.state;
+    if (!this.voiceWarned && v.on && s.blocked && !s.ok) {
+      this.voiceWarned = true;
+      ctx.hud.feed('Chat vocal bloqué par ce réseau : la partie continue sans la voix', '#cfcfcf');
+    }
   }
 
   /** Host: an end of match for everyone. */

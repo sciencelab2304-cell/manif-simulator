@@ -45,6 +45,7 @@
     <div id="vehicle" class="hidden"><span id="tank-label">Canon à eau · réservoir</span><div class="bar"><div id="tank-fill"></div></div></div>
     <div id="banner"></div>
     <div id="speaker"></div>
+    <div id="voice"></div>
     <div id="keys"></div>
   </div>
 
@@ -85,6 +86,7 @@
         <label class="chk"><input type="checkbox" id="s-blood"> Sang et blessures visibles</label>
         <label class="chk"><input type="checkbox" id="s-invert"> Inverser l'axe vertical</label>
         <label class="chk"><input type="checkbox" id="s-third"> Vue à la 3e personne (touche P en jeu)</label>
+        <label class="chk"><input type="checkbox" id="s-voice"> Chat vocal en multijoueur</label>
         <button id="s-reset" class="ghost">Réinitialiser la progression</button>
       </details>
       <div id="loading">Chargement du moteur physique…</div>
@@ -99,6 +101,7 @@
       <p class="sub">Vos amis choisissent « Rejoindre une partie » et saisissent ce code (ou ouvrent le lien partagé).</p>
       <ul id="l-list"></ul>
       <div id="l-options"></div>
+      <div class="mic"><button id="l-mic" class="ghost"></button><span id="l-voice"></span></div>
       <button id="l-ready">Prêt</button>
       <button id="l-camp" class="ghost">Changer de camp</button>
       <button id="l-start">Lancer la partie</button>

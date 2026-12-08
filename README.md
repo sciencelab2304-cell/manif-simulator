@@ -55,6 +55,8 @@ Si l'hôte quitte le navigateur un instant (pour envoyer le code par message, pa
 
 Quand deux réseaux empêchent la connexion directe entre appareils (Wi-Fi d'école ou de fac, 4G, box, IPv6/NAT64…), le jeu bascule tout seul sur un relais : les messages passent par le serveur de mise en relation PeerJS lui-même, la seule connexion que ces réseaux filtrés laissent passer. `?direct=0` force le passage par le relais pour le tester.
 
+**Chat vocal** : dans le salon, « Activer le micro » demande l'accès au micro (micro ouvert ou coupé d'un clic). En partie, on parle en maintenant **B** (sur téléphone : pastille « Micro », un appui pour ouvrir, un autre pour couper). Les voix baissent avec la distance (plus rien au-delà de 60 m) ; celles de son propre camp restent audibles à 40 %, comme une radio. Le nom de celui qui parle s'affiche à droite. Le réglage « Chat vocal en multijoueur » coupe tout. La voix passe en direct d'appareil à appareil (WebRTC) : sur les réseaux qui bloquent ces connexions (Wi-Fi d'école), le jeu passe par le relais mais la voix ne suit pas ; le salon l'indique (« bloqué par le réseau ») et la partie se joue normalement, sans la voix.
+
 Dans le salon, chacun peut changer de camp et se déclarer prêt ; l'hôte lance la partie quand tout le monde est prêt.
 Une partie en cours ne s'arrête pas quand un joueur ouvre le menu pause. Un joueur qui part disparaît du jeu ;
 si l'hôte part, la partie se termine pour tout le monde. En fin de partie, « Rejouer avec le groupe » (côté hôte) recrée le salon avec le même code et y ramène tous les joueurs ; les autres attendent l'hôte. Un joueur à terre ou interpellé revient en jeu après quelques secondes.
@@ -100,7 +102,7 @@ Le paramètre `?peer=hôte:port` fonctionne aussi avec la version en ligne et le
 ```
 src/
   main.ts                 menu, réglages, pause
-  net/                    multijoueur : liaison PeerJS et salon, actions des joueurs, synchronisation hôte → clients, avatars des joueurs
+  net/                    multijoueur : liaison PeerJS et salon, chat vocal, actions des joueurs, synchronisation hôte → clients, avatars des joueurs
   game.ts                 boucle de jeu, objectifs, écran de fin, hélicoptère
   core/                   contexte partagé, physique (rapier), entrées clavier/souris/tactile, détection mobile, réglages, textures, utilitaires
   world/                  cartes (villes), plan de la ville, ciel jour/nuit, construction de la rue et de la place, monuments (landmarks.ts)
@@ -188,6 +190,7 @@ Les touches utilisent la position physique : ZQSD sur AZERTY, WASD sur QWERTY.
 | M / K | masque / sérum physiologique |
 | H | appeler un street medic (soigne et arrête le saignement) |
 | I | scander un slogan ou insulter (fait monter la tension) |
+| B (maintenir) | parler au chat vocal (multijoueur) |
 
 ### CRS
 | Touche | Action |
@@ -201,6 +204,7 @@ Les touches utilisent la position physique : ZQSD sur AZERTY, WASD sur QWERTY.
 | E | monter dans le canon à eau / en descendre (ZQSD conduire, souris tourelle, clic gauche arroser) |
 | M / H | masque à gaz / trousse de secours |
 | P | vue 1re / 3e personne |
+| B (maintenir) | parler au chat vocal (multijoueur) |
 
 ### Mobile (Android / iOS, en paysage)
 Le jeu détecte automatiquement un écran tactile et affiche les contrôles virtuels ; le clavier et la souris restent actifs sur PC.

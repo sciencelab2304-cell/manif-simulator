@@ -49,7 +49,19 @@ export function showLobby(net: Net, launch: (camp: Camp) => void) {
       ? net.members.length < 2 ? 'En attente de joueurs… Gardez cette page ouverte à l\'écran pendant qu\'ils rejoignent.' : net.allReady ? 'Tout le monde est prêt.' : 'En attente que tout le monde soit prêt…'
       : me?.ready ? 'En attente du lancement par l\'hôte…' : 'Choisissez votre camp puis cliquez sur « Prêt ».');
   };
-  net.onMembers = render;
+  net.onMembers = () => { render(); voiceLine(); };
+  // voice chat: the mic is asked for here, by a click (browsers want one)
+  const v = net.voice;
+  const voiceLine = () => {
+    if (!v) return;
+    const s = v.state;
+    $('l-mic').textContent = v.denied ? 'Micro refusé par le navigateur' : !v.hasMic ? '🎙 Activer le micro' : v.open ? '🎙 Micro ouvert' : '🔇 Micro coupé';
+    $('l-voice').textContent = !v.on ? 'Chat vocal désactivé dans les réglages.'
+      : !s.total ? '' : `Chat vocal : ${s.ok}/${s.total} joueur${s.total > 1 ? 's' : ''} relié${s.ok > 1 ? 's' : ''}`
+        + (s.blocked ? ` · ${s.blocked} bloqué${s.blocked > 1 ? 's' : ''} par le réseau (la partie marche quand même, sans la voix)` : '');
+  };
+  if (v) { v.onChange = voiceLine; $('l-mic').onclick = () => v.toggle(); }
+  voiceLine();
   $('l-options').onclick = (e) => {
     const t = e.target as HTMLElement, m = t.closest<HTMLElement>('[data-map]');
     if (!net.isHost) return;

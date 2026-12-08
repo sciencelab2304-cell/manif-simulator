@@ -2,6 +2,7 @@ import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { Camp } from '../core/context';
 import { relay, type RelaySend } from './relay';
 import type { LookSpec } from '../meta/shop';
+import { Voice } from './voice';
 
 /**
  * Peer-to-peer link (WebRTC through PeerJS). The host's peer id is derived from the game code, so the code is all a
@@ -57,6 +58,8 @@ export class Net {
   /** the local player's skins, sent with his name */
   looks?: Record<Camp, LookSpec>;
   started = false;
+  /** voice chat (voice.ts), from the moment we reach the signalling server */
+  voice: Voice | null = null;
   /** game messages: (message, sender id) */
   handler: (m: Msg, from: string) => void = () => {};
   onMembers = () => {};
@@ -193,7 +196,7 @@ export class Net {
     return new Promise<void>((ok, ko) => {
       const p = id ? new Peer(id, peerOptions()) : new Peer(peerOptions());
       p.once('open', (me) => {
-        this.me = me; this.peer = p; ok();
+        this.me = me; this.peer = p; this.voice = new Voice(p); ok();
         // the link to the signalling server drops (or silently dies) when a phone puts the page in the background:
         // without it nobody can find the game any more, so register again with the same id
         const back = () => { if (p.destroyed) clearInterval(iv); else if (p.disconnected) p.reconnect(); };
@@ -224,18 +227,19 @@ export class Net {
       this.conns.delete(c.peer);
       if (!this.members.some((x) => x.id === c.peer)) return;
       this.members = this.members.filter((x) => x.id !== c.peer);
+      this.voice?.sync(this.members.map((x) => x.id));
       if (this.started) this.handler(['left', c.peer], c.peer); else this.lobbyChanged();
     });
   }
 
   private fromHost(m: Msg) {
-    if (m[0] === 'lobby') { this.members = m[1] as Member[]; this.options = m[2] as MatchOptions; this.onMembers(); }
+    if (m[0] === 'lobby') { this.members = m[1] as Member[]; this.options = m[2] as MatchOptions; this.voice?.sync(this.members.map((x) => x.id)); this.onMembers(); }
     else if (m[0] === 'refused') this.onClosed(m[1] as string);
     else if (m[0] === 'again') this.onAgain();
     else { if (m[0] === 'start') { this.members = m[1] as Member[]; this.options = m[2] as MatchOptions; this.started = true; } this.handler(m, 'host'); }
   }
 
-  private lobbyChanged() { this.broadcast(['lobby', this.members, this.options]); this.onMembers(); }
+  private lobbyChanged() { this.broadcast(['lobby', this.members, this.options]); this.voice?.sync(this.members.map((x) => x.id)); this.onMembers(); }
 
   /** Host: map and balance of the match. */
   setOptions(o: Partial<MatchOptions>) { Object.assign(this.options, o); this.lobbyChanged(); }
@@ -258,6 +262,7 @@ export class Net {
     this.conns.clear();
     for (const c of links) c.close(); // through the relay, tells the other side
     clearInterval(this.watch); this.relayLinks.clear();
+    this.voice?.stop(); this.voice = null;
     this.peer?.destroy(); this.peer = null;
   }
 

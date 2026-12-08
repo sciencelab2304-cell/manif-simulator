@@ -46,6 +46,8 @@ export class TouchControls {
     });
     pills.appendChild(this.button('❚❚', { fn: onPause }));
     for (const [l, a] of PILLS[camp]) pills.appendChild(this.button(l, a));
+    const v = ctx.net.voice; // voice chat: tap to open or close the mic
+    if (v) { const b = this.button('Micro', { fn: async () => b.classList.toggle('on', await v.toggle()) }); pills.appendChild(b); }
     this.root.append(this.base, ring, pills);
     document.getElementById('hud')!.appendChild(this.root);
     this.home();

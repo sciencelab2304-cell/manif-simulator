@@ -10,6 +10,7 @@ export interface Settings {
   fov: number;
   invertY: boolean;
   thirdPerson: boolean; // camera behind the shoulder (P)
+  voice: boolean; // voice chat in multiplayer
 }
 
 // phones keep their own settings so a shared browser profile never starts a phone in 'high'
@@ -18,8 +19,8 @@ const OLD_KEY = isTouch ? 'paves-settings-touch-v1' : 'paves-settings-v1'; // be
 
 export function defaultSettings(): Settings {
   return isTouch
-    ? { sensitivity: 1, volume: 0.8, quality: 'mobile', blood: true, fov: 80, invertY: false, thirdPerson: false }
-    : { sensitivity: 1, volume: 0.8, quality: 'medium', blood: true, fov: 75, invertY: false, thirdPerson: false };
+    ? { sensitivity: 1, volume: 0.8, quality: 'mobile', blood: true, fov: 80, invertY: false, thirdPerson: false, voice: true }
+    : { sensitivity: 1, volume: 0.8, quality: 'medium', blood: true, fov: 75, invertY: false, thirdPerson: false, voice: true };
 }
 
 export function loadSettings(): Settings {
