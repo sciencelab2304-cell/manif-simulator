@@ -78,7 +78,7 @@ export class Player {
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setCharacterMass(police ? 110 : 75);
     const look = lookSpec(ctx.camp);
-    this.vm = new ViewModel(ctx.camera, police, { ...gearOf(ctx.camp), hand: look.hands }, look.top);
+    this.vm = new ViewModel(ctx.camera, police, { ...gearOf(ctx.camp), hand: look.hands }, look.top, look.sign);
     this.kit = police ? new PoliceKit(this) : new ProtestKit(this);
     this.yaw = police ? Math.PI : 0;
   }

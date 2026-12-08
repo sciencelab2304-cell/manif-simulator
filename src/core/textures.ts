@@ -256,6 +256,28 @@ export function bannerTexture(text: string, bg: string, fg: string) {
   return tex(c, true, false);
 }
 
+/** A placard or a cloth banner: the words wrapped on as few lines as needed, as large as they fit. */
+export function placardCanvas(text: string, bg: string, fg: string, w = 512, h = 384) {
+  const c = canvas(w, h), g = c.getContext('2d')!;
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = h * 0.04; g.strokeRect(0, 0, w, h);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let size = Math.floor(h * 0.8); size > 8; size -= 2) {
+    g.font = `900 ${size}px Impact, "Arial Black", sans-serif`;
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && g.measureText(last).width <= w * 0.9) lines[lines.length - 1] = last; else lines.push(word);
+    }
+    if (lines.length * size * 1.05 > h * 0.86 || lines.some((l) => g.measureText(l).width > w * 0.9)) continue;
+    lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05 + size * 0.04));
+    break;
+  }
+  return c;
+}
+export const placardTexture = (text: string, bg: string, fg: string, w?: number, h?: number) => tex(placardCanvas(text, bg, fg, w, h), true, false);
+
 export function plateTexture(text: string) {
   return signTexture(text, '#f4f4f0', '#1a1a1a', 256, 64);
 }

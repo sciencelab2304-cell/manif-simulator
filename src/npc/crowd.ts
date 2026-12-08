@@ -9,6 +9,7 @@ import type { DamageInfo } from '../damage/damage';
 import * as L from '../world/layout';
 import { clampWalkable } from '../world/layout';
 import type { ThrowKind } from '../weapons/projectiles';
+import { signMesh } from '../meta/sign';
 
 export type PoliceMode = 'hold' | 'advance' | 'charge' | 'regroup';
 
@@ -38,6 +39,8 @@ export class Crowd {
   police = { mode: 'hold' as PoliceMode, lineZ: L.CRS_LINE_Z, modeT: 0, autoT: rr(35, 50), maxZ: -40, ordered: false, push: 0, pushers: 0 };
   marchHeadZ = 18;
   banners: Banner[] = [];
+  /** the human protesters' placards */
+  private signs = new Map<NPC, THREE.Group>();
   center = new THREE.Vector3(0, 1.5, 0);
   level = 0;
   activeRagdolls = 0;
@@ -288,12 +291,14 @@ export class Crowd {
         n.tint = clamp(n.wounds.severity() * 0.6 + n.wounds.bleed * 0.12, 0, 1);
       }
       n.update(dt, camPos, ctx.q.drawDistance);
+      if (n.data.human?.look?.sign) this.carrySign(n);
       if (n.camp === 'protest' && n.standing) {
         cx += n.pos.x; cz += n.pos.z; cn++;
         if (n.pos.z < this.frontZ) this.frontZ = n.pos.z;
         if (n.pos.distanceTo(camPos) < 35) near++;
       }
     }
+    for (const [n, m] of this.signs) if (n.state === 'gone' || n.removed) m.visible = false;
     if (cn) this.center.set(cx / cn, 1.6, cz / cn);
     this.level = clamp(near / 40, 0.15, 1);
     this.updateBanners();
@@ -343,6 +348,17 @@ export class Crowd {
       b.mesh.scale.set(w, 1, 1);
       b.mesh.rotation.set(0, Math.atan2(-(_v2.z - _v.z), _v2.x - _v.x), Math.sin(ctx.time * 1.7) * 0.02);
     }
+  }
+
+  /** The placard up in the right hand, above the head. */
+  private carrySign(n: NPC) {
+    let m = this.signs.get(n);
+    if (!m) { this.signs.set(n, (m = signMesh(n.data.human.look.sign))); ctx.scene.add(m); }
+    m.visible = n.visible && n.holdsSign;
+    if (!m.visible) return;
+    const s = Math.sin(n.yaw), c = Math.cos(n.yaw);
+    m.position.set(n.pos.x - c * 0.3 + s * 0.08, n.pos.y + 1.75, n.pos.z + s * 0.3 + c * 0.08);
+    m.rotation.set(0, n.yaw, Math.sin(ctx.time * 2 + n.id) * 0.06);
   }
 
   // ------------------------------------------------------------------ police coordination

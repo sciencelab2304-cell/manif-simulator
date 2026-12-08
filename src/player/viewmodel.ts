@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { defs, type ThrowKind } from '../weapons/projectiles';
 import type { Gear } from '../meta/shop';
+import { signMesh, type Sign } from '../meta/sign';
+
+export const SIGN_T = 2.5;
 
 /** First-person hands and held objects, attached to the camera. */
 export class ViewModel {
@@ -20,9 +23,12 @@ export class ViewModel {
   shieldUp = 0;
   aim = 0;
   current = '';
+  /** the protester's own placard, raised a moment with each slogan (signT seconds left) */
+  sign: THREE.Group | null = null;
+  signT = 0;
 
   /** gear: skins bought in the shop (weapon metal, gloves, lighter); sleeve: colour of the outfit */
-  constructor(camera: THREE.Camera, police: boolean, private gear: Gear = {}, sleeveColor?: number) {
+  constructor(camera: THREE.Camera, police: boolean, private gear: Gear = {}, sleeveColor?: number, sign?: Sign) {
     camera.add(this.root);
     const skin = new THREE.MeshStandardMaterial({ color: gear.hand ?? (police ? 0x1a1d22 : 0xd9a98a), roughness: police ? 0.8 : 0.6 });
     const sleeve = new THREE.MeshStandardMaterial({ color: sleeveColor ?? (police ? 0x1a2333 : 0x3a3f4a), roughness: 0.9 });
@@ -60,6 +66,7 @@ export class ViewModel {
     this.panneau = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.03), new THREE.MeshStandardMaterial({ color: 0x9a7b4f, roughness: 0.9 }));
     this.panneau.visible = false;
     this.root.add(this.panneau);
+    if (sign) { this.sign = signMesh(sign); this.sign.visible = false; this.root.add(this.sign); }
     this.root.traverse((o) => { (o as THREE.Mesh).castShadow = false; o.renderOrder = 30; });
   }
 
@@ -141,6 +148,13 @@ export class ViewModel {
       this.panneau.position.set(-0.05, -0.15 + by, -0.55);
       this.panneau.rotation.set(0, 0, 0.05);
       Lh.position.set(-0.25, -0.3, -0.5);
+    }
+    if (this.sign) {
+      this.signT = Math.max(0, this.signT - dt);
+      const k = Math.min(1, this.signT * 4, (SIGN_T - this.signT) * 5);
+      this.sign.visible = k > 0;
+      this.sign.position.set(0.34, -1.6 + k * 0.85, -0.95);
+      this.sign.rotation.set(0, -0.2, -0.06 + Math.sin(this.t * 5) * 0.04);
     }
     this.root.position.y = opts.crouch ? -0.02 : 0;
   }

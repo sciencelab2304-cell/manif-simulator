@@ -43,7 +43,7 @@ const CONTROLS: Record<Camp, [string, string][]> = {
     ['Z Q S D / W A S D', 'se déplacer'], ['Maj', 'courir'], ['Espace', 'sauter'], ['C', 's\'accroupir'],
     ['Clic gauche (maintenir)', 'lancer tendu'], ['Clic droit (maintenir)', 'lancer en cloche'], ['Molette / 1-8', 'choisir l\'objet'],
     ['E', 'ramasser / dépaver / renvoyer une lacrymo'], ['F', 'barricade / mettre le feu (ou choisir le briquet et cliquer)'], ['X', 'bouclier de fortune'],
-    ['M', 'masque'], ['K', 'sérum physiologique'], ['H', 'appeler un street medic'], ['I', 'slogan / insulte (+ tension)'], ['Échap', 'pause'],
+    ['M', 'masque'], ['K', 'sérum physiologique'], ['H', 'appeler un street medic'], ['I', 'slogan / insulte, pancarte levée (+ tension)'], ['Échap', 'pause'],
   ],
   police: [
     ['Z Q S D / W A S D', 'se déplacer'], ['Maj', 'courir'], ['1 2 3 4', 'LBD · lacrymo · désencerclement · matraque'],

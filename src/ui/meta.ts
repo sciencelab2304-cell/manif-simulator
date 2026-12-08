@@ -5,6 +5,7 @@ import { ITEMS, SLOT_FR, owns, buy, toggleEquip, UPGRADES, upgradeCost, buyUpgra
 import { lists, record, type Row } from '../meta/challenges';
 import { MAPS, mapById } from '../world/maps';
 import { showPreview } from './preview';
+import { loadSign, saveSign, signCanvas, SIGN_COLS, SIGN_MAX, type Sign } from '../meta/sign';
 
 /** Menu bar (Pavés d'or, level, XP), shop, challenges, map choice and end-of-match rewards. */
 const $ = (id: string) => document.getElementById(id)!;
@@ -52,6 +53,7 @@ export function initMeta(getCamp: () => Camp) {
   renderBar();
   $('mb-shop').onclick = () => openShop(camp());
   $('mb-ch').onclick = openChallenges;
+  $('mb-sign').onclick = openSign;
   $('s-reset').onclick = () => { if (confirm('Effacer toute la progression (Pavés d\'or, niveau, skins, améliorations, défis) ?')) resetSave(); };
   $('maps').onclick = (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-map]'); if (m) chooseMap(m.dataset.map!); };
   return renderBar;
@@ -113,6 +115,21 @@ function openShop(start: Camp) {
     preview();
   });
   preview();
+}
+
+// ------------------------------------------------------------------ placard
+function openSign() {
+  let sign: Sign = loadSign();
+  const paint = () => { const c = $('sign-preview') as HTMLCanvasElement; c.getContext('2d')!.drawImage(signCanvas(sign), 0, 0); };
+  const attr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  panel('sign', () => `<h2>Ma pancarte</h2>
+    <p class="note">En manifestant, vous la portez au-dessus de la tête et les autres joueurs la voient en ligne. En jeu, [I] la brandit devant vous avec un slogan. Texte vide : pas de pancarte.</p>
+    <canvas id="sign-preview" width="512" height="384"></canvas>
+    <input id="sign-text" maxlength="${SIGN_MAX}" placeholder="Votre slogan" value="${attr(sign[0])}" autocomplete="off" spellcheck="false">
+    <div class="sign-cols">${SIGN_COLS.map(([n, bg, fg], i) => `<button class="${i === sign[1] ? 'sel' : ''}" data-act="col" data-c="${i}" style="background:${bg};color:${fg}">${n}</button>`).join('')}</div>`,
+  (el) => { sign = [sign[0], +el.dataset.c!]; saveSign(sign); queueMicrotask(paint); });
+  $('sign').oninput = () => { sign = [($('sign-text') as HTMLInputElement).value, sign[1]]; saveSign(sign); paint(); };
+  paint();
 }
 
 // ------------------------------------------------------------------ challenges

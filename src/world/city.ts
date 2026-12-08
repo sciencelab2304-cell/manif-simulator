@@ -62,6 +62,7 @@ export class City {
     this.place();
     this.policeVans();
     this.bins();
+    this.tritrick();
   }
 
   // ------------------------------------------------------------------ ground
@@ -453,6 +454,28 @@ export class City {
         ctx.destruction.registerBurnable({ kind: 'car', obj: car, pos: new THREE.Vector3(x, 0.6, z), radius: 2.4, value: 18000, collider: col });
         z -= 5.6 + this.rnd() * 1.2;
       }
+    }
+  }
+
+  // ------------------------------------------------------------------ big banner
+  /** « BIG UP À TRITRICK » hung across the street from the facades: the first thing each camp sees, ahead of the march and ahead of the police line. */
+  private tritrick() {
+    const F = L.FACADE_X, w = Math.min(16, 2 * F - 4), h = w / 5, y = 9, span = F - w / 2;
+    const mat = new THREE.MeshStandardMaterial({ map: T.placardTexture('BIG UP À TRITRICK', '#c0251c', '#ffffff', 2048, 410), roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.3 });
+    mat.emissiveMap = mat.map;
+    const rope = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 1 });
+    for (const z of [8, -124]) {
+      const g = new THREE.Group();
+      for (const ry of [0, Math.PI]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); f.rotation.y = ry; f.castShadow = true; g.add(f); }
+      // ropes from the four corners to the facades, rising a little towards the walls
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, Math.hypot(span, 0.8), 5), rope);
+        r.position.set(sx * (w / 2 + span / 2), sy * h / 2 + 0.4, 0); r.rotation.z = sx * (Math.PI / 2 + Math.atan2(0.8, span)); g.add(r);
+      }
+      // Marseille: no building across the quay, a mast holds the eastern side
+      if (L.map.quay) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, y + h / 2 + 2, 8), rope); m.position.set(F, (y + h / 2 + 2) / 2 - y, 0); g.add(m); }
+      g.position.set(0, y, z);
+      this.root.add(g);
     }
   }
 

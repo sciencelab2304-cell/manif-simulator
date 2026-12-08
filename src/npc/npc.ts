@@ -158,6 +158,8 @@ export class NPC {
   }
 
   get carryingFlag() { return this.look.acc_on[ACC.flag]; }
+  /** A human protester's own placard (see meta/sign), lowered to throw, strike or aim. */
+  get holdsSign() { return !!this.data.human?.look?.sign && this.standing && !this.removed && !['gone', 'arrested', 'escort'].includes(this.state) && this.throwT <= 0 && this.strikeT <= 0 && this.aimT <= 0; }
 
   get standing() { return !this.ragdoll && !this.downMats && this.state !== 'gone'; }
   get isDown() { return !!this.ragdoll || !!this.downMats; }
@@ -358,6 +360,7 @@ export class NPC {
     if (this.look.acc_on[ACC.phone] && (this.state === 'film' || this.state === 'mill')) { p.armRx = -1.7; p.armRz = 0.2; p.headRx = 0.25; p.headRy = 0; }
     if (this.role === 'journalist' && this.state === 'film') { p.armRx = -2.6; p.armRz = -0.25; p.armLx = -2.2; p.armLz = 0.4; p.headRy = 0; }
     if (this.carryingFlag) { p.armRx = -0.9; p.armRz = 0; }
+    if (this.holdsSign) { p.armRx = -2.75; p.armRz = -0.12; }
     if (this.coverHead > 0 || this.state === 'gassed') {
       p.armLx = -2.5; p.armLz = 0.75; p.armRx = -2.5; p.armRz = -0.75; p.torsoRx += 0.45; p.headRx = 0.5;
     }

@@ -6,6 +6,7 @@ import type { Player } from '../player/player';
 import type { Target } from './pickups';
 import type { DamageInfo } from '../damage/damage';
 import { act } from '../net/actions';
+import { SIGN_T } from '../player/viewmodel';
 
 const ORDER: ThrowKind[] = ['pave', 'bouteille', 'conserve', 'canette', 'mortier', 'fusee', 'fumigene', 'gas'];
 const CALM_OK: ThrowKind[] = ['fumigene'];
@@ -82,6 +83,7 @@ export class ProtestKit {
       act('tension', insult ? 2.2 : 0.8, insult ? 'insultes' : 'slogans');
       if (insult) p.aggro += 0.3;
       this.shoutCd = 2.5;
+      p.vm.signT = SIGN_T;
     }
 
     // pick up

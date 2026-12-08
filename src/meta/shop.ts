@@ -1,6 +1,7 @@
 import type { Camp } from '../core/context';
 import { ACC, COVERS_HAIR, type BodyLook } from '../npc/body';
 import { save, persist } from './save';
+import { loadSign, type Sign } from './sign';
 
 /**
  * Shop catalogue and loadout: character skins per camp (outfit, head, face, back), weapon / equipment skins, permanent
@@ -10,7 +11,7 @@ export type Slot = 'hero' | 'outfit' | 'head' | 'face' | 'back' | 'weapon';
 export const SLOT_FR: Record<Slot, string> = { hero: 'Personnages', outfit: 'Tenues', head: 'Têtes', face: 'Visage', back: 'Dos', weapon: 'Armes et équipement' };
 
 /** How a skin changes a body (colours as 0xRRGGBB, accessories switched on / off); sent to the other players so they see it. */
-export interface LookSpec { top?: number; pants?: number; hands?: number; skin?: number; shoes?: number; acc?: [number, number][]; off?: number[] }
+export interface LookSpec { top?: number; pants?: number; hands?: number; skin?: number; shoes?: number; acc?: [number, number][]; off?: number[]; sign?: Sign }
 /** First-person colours: weapon metal, hands (gloves), lighter. */
 export interface Gear { metal?: number; hand?: number; lighter?: number }
 
@@ -155,6 +156,8 @@ export function lookSpec(camp: Camp, tried: Tried = {}): LookSpec {
   }
   const hand = gearOf(camp, tried).hand; // gloves show on the body too
   if (hand !== undefined) s.hands = hand;
+  const sign = loadSign();
+  if (camp === 'protest' && sign[0]) s.sign = sign;
   return s;
 }
 /** Shop skins on a body (the avatar on the host, the same body on every client). */
