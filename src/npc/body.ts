@@ -13,11 +13,14 @@ export const ACC = {
   helmet: 0, shield: 1, baton: 2, gun: 3, camera: 4, pack: 5, flag: 6, vest: 7, phone: 8, hair: 9,
   topHat: 10, cowboy: 11, sombrero: 12, party: 13, viking: 14, crown: 15, afro: 16, mohawk: 17, bunny: 18, propeller: 19,
   chef: 20, bicorne: 21, siren: 22, shades: 23, mustache: 24, clownNose: 25, heartGlasses: 26, cape: 27, wings: 28, duck: 29,
+  // full-character masks and heads (shop « Personnages »), then their back and chest pieces
+  spider: 30, deadpool: 31, bandana: 32, kratos: 33, thanos: 34, peter: 35, venom: 36, skull: 37, mando: 38, iron: 39,
+  vader: 40, banana: 41, jack: 42, joker: 43, bat: 44, myers: 45, shell: 46, katanas: 47, emblem: 48, reactor: 49, chestBox: 50, batSign: 51,
 } as const;
-export const NACC = 30;
+export const NACC = 52;
 /** which part frame each accessory hangs from */
 const H = P.head, T = P.torso;
-const ACC_PARENT = [H, T, P.armR, P.armR, P.armR, T, T, T, P.armR, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, T, T, T];
+const ACC_PARENT = [H, T, P.armR, P.armR, P.armR, T, T, T, P.armR, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, H, T, T, T, ...Array(16).fill(H), ...Array(6).fill(T)];
 
 export const PELVIS_H = 0.95;
 
@@ -222,7 +225,146 @@ function accGeometries() {
     paint(new THREE.ConeGeometry(0.03, 0.07, 6).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(0, 0.12, 0.35), 0xff8a1a),
     paint(ball(0.011, 0.03, 0.15, 0.325, 1, 1, 1, 6, 4), BLACK), paint(ball(0.011, -0.03, 0.15, 0.325, 1, 1, 1, 6, 4), BLACK),
   );
+  heroGeometries(g);
   return g;
+}
+
+
+/** A mask over the whole head (head frame: skull centre at y 0.2, face at z 0.11). */
+const hood = (c = 0xffffff) => merge(paint(ball(0.114, 0, 0.205, 0.003, 0.96, 1.1, 1.1, 16, 12), c), paint(new THREE.CylinderGeometry(0.056, 0.062, 0.13, 10).translate(0, 0.055, -0.005), c));
+/** A pair of shapes mirrored on both sides of the face. */
+const pair = (f: (s: number) => THREE.BufferGeometry) => [f(1), f(-1)];
+/** A thin arc of radius r around the face, centred at (0, y, z), from angle a0 over `arc` (0 = right, π/2 = up). */
+const arcLine = (r: number, w: number, a0: number, arc: number, y: number, z: number, c: number) =>
+  paint(new THREE.TorusGeometry(r, w, 4, 16, arc).rotateZ(a0).translate(0, y, z), c);
+
+function heroGeometries(g: THREE.BufferGeometry[]) {
+  const WHITE = 0xf4f4f0;
+  // web lines on a red mask, big white eyes
+  const web: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) web.push(paint(new THREE.TorusGeometry(0.115, 0.0022, 3, 28).rotateY((i * Math.PI) / 4).scale(0.97, 1.11, 1.11).translate(0, 0.205, 0.003), BLACK));
+  for (const y of [0.13, 0.18, 0.23, 0.28]) {
+    const f = Math.sqrt(1 - ((y - 0.205) / 0.127) ** 2);
+    web.push(paint(new THREE.TorusGeometry(0.1155 * f, 0.0022, 3, 28).rotateX(Math.PI / 2).scale(0.97, 1, 1.11).translate(0, y, 0.003), BLACK));
+  }
+  g[ACC.spider] = merge(hood(0xc8141e), ...web,
+    ...pair((s) => paint(ball(0.033, s * 0.043, 0.222, 0.112, 1.15, 1.4, 0.35).rotateZ(s * 0.5), BLACK)),
+    ...pair((s) => paint(ball(0.027, s * 0.043, 0.222, 0.116, 1.15, 1.4, 0.35).rotateZ(s * 0.5), WHITE)));
+  g[ACC.deadpool] = merge(hood(0x9a1018),
+    ...pair((s) => paint(ball(0.042, s * 0.044, 0.22, 0.108, 1.15, 1.05, 0.4), BLACK)),
+    ...pair((s) => paint(ball(0.016, s * 0.044, 0.218, 0.124, 1.25, 0.8, 0.3), WHITE)));
+  // ninja turtle mask: a band (painted by the instance colour) with tails at the back, black pupils
+  g[ACC.bandana] = merge(
+    paint(new THREE.CylinderGeometry(0.109, 0.107, 0.045, 18, 1, true).scale(0.92, 1, 1.07).translate(0, 0.222, 0.002)),
+    ...pair((s) => paint(new THREE.BoxGeometry(0.025, 0.11, 0.006).rotateZ(s * 0.35).translate(s * 0.03, 0.17, -0.112))),
+    ...pair((s) => paint(ball(0.011, s * 0.038, 0.222, 0.116, 1, 1, 0.5, 6, 5), BLACK)));
+  // bald god of war: beard, red tattoo from the back of the skull over the left eye
+  g[ACC.kratos] = merge(
+    paint(ball(0.075, 0, 0.13, 0.055, 1.05, 0.95, 0.85), 0x2a1c12),
+    paint(new THREE.BoxGeometry(0.045, 0.008, 0.01).translate(0, 0.155, 0.109), 0x7a4040),
+    paint(new THREE.TorusGeometry(0.104, 0.01, 4, 16, Math.PI * 0.75).rotateY(-Math.PI / 2).rotateX(0.5).scale(1, 1.08, 1.08).translate(0.036, 0.205, 0), 0xb0141a));
+  // golden helmet with crests, the face stays visible
+  g[ACC.thanos] = merge(
+    paint(new THREE.SphereGeometry(0.122, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, 1.05, 1.1).rotateX(-0.35).translate(0, 0.215, -0.01), GOLD),
+    ...pair((s) => paint(new THREE.BoxGeometry(0.02, 0.17, 0.09).rotateZ(s * -0.35).translate(s * 0.105, 0.3, -0.02), GOLD)),
+    ...pair((s) => paint(new THREE.BoxGeometry(0.022, 0.12, 0.13).translate(s * 0.1, 0.17, 0), GOLD)),
+    paint(ball(0.07, 0, 0.13, 0.05, 1, 0.9, 0.95), 0x7a5a9a), ...[-0.02, 0.02].map((x) => paint(new THREE.BoxGeometry(0.006, 0.05, 0.008).translate(x, 0.11, 0.115), 0x4a3060)));
+  // round glasses and a big chin
+  g[ACC.peter] = merge(
+    paint(ball(0.07, 0, 0.115, 0.06, 1.25, 0.85, 1), 0xf0c8a8),
+    ...pair((s) => paint(new THREE.TorusGeometry(0.024, 0.004, 4, 14).translate(s * 0.04, 0.218, 0.11), 0x2a2a2a)),
+    paint(new THREE.BoxGeometry(0.03, 0.005, 0.005).translate(0, 0.22, 0.112), 0x2a2a2a),
+    paint(new THREE.BoxGeometry(0.04, 0.006, 0.01).translate(0, 0.14, 0.13), LIPS));
+  // black symbiote: jagged white eyes, teeth and tongue
+  g[ACC.venom] = merge(hood(0x0c0c12),
+    ...pair((s) => paint(new THREE.ConeGeometry(0.032, 0.1, 3).scale(1, 1, 0.3).rotateZ(s * -1.1).translate(s * 0.047, 0.235, 0.112), WHITE)),
+    paint(ball(0.07, 0, 0.145, 0.085, 1, 0.45, 0.6), 0x3a0a0a),
+    ...[-0.05, -0.03, -0.01, 0.01, 0.03, 0.05].flatMap((x) => [
+      paint(new THREE.ConeGeometry(0.008, 0.03, 4).rotateZ(Math.PI).translate(x, 0.165, 0.118 - Math.abs(x) * 0.4), WHITE),
+      paint(new THREE.ConeGeometry(0.008, 0.026, 4).translate(x, 0.128, 0.116 - Math.abs(x) * 0.4), WHITE)]),
+    paint(new THREE.CapsuleGeometry(0.012, 0.06, 3, 6).rotateX(0.5).translate(0.01, 0.1, 0.13), 0xd0306a));
+  // flaming skull
+  const BONE = 0xe8e0c8, flames: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, r = 0.06 + (i % 2) * 0.02;
+    flames.push(paint(new THREE.ConeGeometry(0.04, 0.14 + (i % 3) * 0.04, 6).translate(Math.sin(a) * r, 0.36, Math.cos(a) * r - 0.02), i % 3 ? 0xff6a10 : 0xffc830));
+  }
+  g[ACC.skull] = merge(hood(BONE), ...flames,
+    ...pair((s) => paint(ball(0.026, s * 0.04, 0.215, 0.11, 1, 1.1, 0.5), BLACK)),
+    paint(new THREE.ConeGeometry(0.014, 0.025, 3).rotateZ(Math.PI).scale(1, 1, 0.4).translate(0, 0.18, 0.123), BLACK),
+    paint(new THREE.BoxGeometry(0.07, 0.03, 0.01).translate(0, 0.14, 0.12), 0x5a5040),
+    ...[-0.025, -0.008, 0.008, 0.025].map((x) => paint(new THREE.BoxGeometry(0.012, 0.024, 0.006).translate(x, 0.14, 0.126), BONE)));
+  // bounty-hunter helmet: silver dome, black T visor
+  g[ACC.mando] = merge(
+    paint(ball(0.125, 0, 0.205, 0, 0.95, 1.12, 1.05, 16, 12), 0xa8acb0),
+    paint(new THREE.CylinderGeometry(0.12, 0.125, 0.06, 16).scale(0.95, 1, 1.05).translate(0, 0.08, 0), 0xa8acb0),
+    paint(new THREE.BoxGeometry(0.15, 0.028, 0.01).translate(0, 0.225, 0.13), BLACK),
+    paint(new THREE.BoxGeometry(0.035, 0.075, 0.01).translate(0, 0.18, 0.13), BLACK),
+    ...pair((s) => paint(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 10).rotateZ(Math.PI / 2).translate(s * 0.12, 0.2, 0), 0x8a8e92)));
+  // red armour helmet, gold faceplate, glowing eyes
+  g[ACC.iron] = merge(hood(0xa8141c),
+    paint(ball(0.09, 0, 0.19, 0.045, 0.95, 1.12, 0.85), 0xd4a83a),
+    ...pair((s) => paint(new THREE.BoxGeometry(0.035, 0.009, 0.006).rotateZ(s * -0.12).translate(s * 0.036, 0.222, 0.122), 0xcff4ff)),
+    paint(new THREE.BoxGeometry(0.05, 0.004, 0.006).translate(0, 0.14, 0.12), 0x8a6a20));
+  // black helmet with a flared back, mouth grille
+  g[ACC.vader] = merge(
+    paint(ball(0.122, 0, 0.215, 0, 0.98, 1.05, 1.08, 16, 12), 0x0c0c0e),
+    paint(new THREE.CylinderGeometry(0.12, 0.17, 0.15, 18, 1, true).translate(0, 0.12, -0.02), 0x0c0c0e),
+    paint(new THREE.ConeGeometry(0.05, 0.09, 3).rotateZ(Math.PI).scale(1, 1, 0.5).translate(0, 0.13, 0.115), 0x3a3a40),
+    ...pair((s) => paint(ball(0.025, s * 0.04, 0.21, 0.12, 1.2, 0.9, 0.4), 0x1e2028)),
+    paint(new THREE.BoxGeometry(0.03, 0.045, 0.02).translate(0, 0.175, 0.13), 0x2a2a30));
+  // banana costume: the whole head in a yellow pod
+  g[ACC.banana] = merge(
+    paint(new THREE.CapsuleGeometry(0.13, 0.22, 6, 14).scale(1, 1, 1.05).translate(0, 0.25, 0), 0xf2d23a),
+    paint(new THREE.ConeGeometry(0.035, 0.07, 8).rotateX(-0.3).translate(0, 0.52, -0.02), 0x5a3a18),
+    ...pair((s) => paint(ball(0.016, s * 0.045, 0.27, 0.13, 0.8, 1.3, 0.4), BLACK)),
+    arcLine(0.05, 0.006, Math.PI * 1.15, Math.PI * 0.7, 0.23, 0.132, BLACK));
+  // pumpkin king: big white skull, hollow eyes, stitched grin, bat bow tie
+  g[ACC.jack] = merge(
+    paint(ball(0.13, 0, 0.24, 0.01, 1.08, 1.05, 1, 16, 12), WHITE),
+    ...pair((s) => paint(ball(0.032, s * 0.048, 0.25, 0.124, 0.9, 1.25, 0.4), BLACK)),
+    ...pair((s) => paint(ball(0.007, s * 0.01, 0.2, 0.138, 1, 1, 0.5, 5, 4), BLACK)),
+    arcLine(0.085, 0.004, Math.PI * 1.1, Math.PI * 0.8, 0.22, 0.105, BLACK),
+    ...[-0.05, -0.025, 0, 0.025, 0.05].map((x) => paint(new THREE.BoxGeometry(0.003, 0.022, 0.006).translate(x, 0.145 + Math.abs(x) * 0.5, 0.135 - Math.abs(x) * 0.25), BLACK)),
+    ...pair((s) => paint(new THREE.ConeGeometry(0.03, 0.08, 3).rotateZ(s * Math.PI / 2).scale(1, 1, 0.3).translate(s * 0.04, 0.0, 0.07), BLACK)));
+  // clown prince: green hair, red grin, dark eyes
+  g[ACC.joker] = merge(
+    paint(new THREE.SphereGeometry(0.116, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.98, 1.15, 1.08).rotateX(-0.45).translate(0, 0.215, -0.006), 0x2e8a3a),
+    paint(ball(0.09, 0, 0.17, -0.055, 1, 0.8, 0.8), 0x2e8a3a),
+    ...pair((s) => paint(ball(0.024, s * 0.036, 0.217, 0.1, 1.2, 1, 0.4), 0x2a1a30)),
+    arcLine(0.05, 0.008, Math.PI * 1.1, Math.PI * 0.8, 0.185, 0.085, 0xc8102a));
+  // bat cowl: black hood with ears, open on the mouth
+  g[ACC.bat] = merge(
+    paint(new THREE.SphereGeometry(0.115, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(0.97, 1.08, 1.1).translate(0, 0.205, 0.003), 0x16161a),
+    paint(new THREE.CylinderGeometry(0.09, 0.11, 0.12, 14, 1, true).translate(0, 0.07, -0.015), 0x16161a),
+    ...pair((s) => paint(new THREE.ConeGeometry(0.022, 0.09, 5).translate(s * 0.06, 0.34, 0), 0x16161a)),
+    ...pair((s) => paint(ball(0.018, s * 0.036, 0.215, 0.118, 1.3, 0.6, 0.4), WHITE)));
+  // horror-film mask: pale face, dark eyes, brown hair
+  g[ACC.myers] = merge(hood(0xe6e0d2),
+    paint(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 1.15, 1.12).rotateX(-0.4).translate(0, 0.225, -0.012), 0x3a2a1c),
+    ...pair((s) => paint(ball(0.02, s * 0.038, 0.215, 0.118, 1.3, 0.8, 0.4), 0x1a1614)),
+    paint(new THREE.BoxGeometry(0.045, 0.006, 0.006).translate(0, 0.15, 0.123), 0x8a8478));
+  // ---- back and chest (torso frame: shoulders at y 0.47, chest at z +0.11, back at -0.11)
+  g[ACC.shell] = merge(
+    paint(ball(0.21, 0, 0.27, -0.12, 1, 1.25, 0.5, 14, 10), 0x8a9a3a),
+    paint(ball(0.17, 0, 0.27, 0.06, 0.98, 1.3, 0.4, 14, 10), 0xd8c060),
+    ...[0.2, 0.3, 0.4].map((y) => paint(new THREE.BoxGeometry(0.2, 0.008, 0.01).translate(0, y, 0.125), 0xa89040)));
+  g[ACC.katanas] = merge(...pair((s) => merge(
+    paint(new THREE.BoxGeometry(0.025, 0.75, 0.008).translate(0, 0.1, 0), 0xc8ccd0),
+    paint(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).translate(0, 0.55, 0), BLACK),
+    paint(new THREE.BoxGeometry(0.06, 0.012, 0.03).translate(0, 0.47, 0), GOLD),
+  ).rotateZ(s * 0.6).translate(0, 0.12, -0.14)));
+  // a spider on the chest (painted by the instance colour)
+  g[ACC.emblem] = merge(paint(ball(0.025, 0, 0.36, 0.112, 0.8, 1.4, 0.3)), paint(ball(0.016, 0, 0.405, 0.11, 1, 1, 0.3)),
+    ...[0.32, 0.35, 0.38, 0.41].flatMap((y, i) => pair((s) => paint(new THREE.BoxGeometry(0.07, 0.006, 0.006).rotateZ(s * (0.7 - i * 0.45)).translate(s * 0.035, y, 0.113)))));
+  g[ACC.reactor] = merge(paint(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 14).rotateX(Math.PI / 2).translate(0, 0.38, 0.113), 0xcff4ff),
+    paint(new THREE.TorusGeometry(0.032, 0.006, 4, 14).translate(0, 0.38, 0.115), 0x8a8e92));
+  g[ACC.chestBox] = merge(paint(new THREE.BoxGeometry(0.1, 0.07, 0.02).translate(0, 0.37, 0.11), 0x2a2a30),
+    ...[[-0.025, 0xc81a1a], [0, 0x2a6bd1], [0.025, 0x2ac84a]].map(([x, c]) => paint(new THREE.BoxGeometry(0.014, 0.014, 0.01).translate(x, 0.38, 0.122), c)));
+  g[ACC.batSign] = merge(paint(ball(0.07, 0, 0.37, 0.108, 1.2, 0.65, 0.2), 0xf2d23a),
+    paint(new THREE.BoxGeometry(0.13, 0.025, 0.01).translate(0, 0.372, 0.122), BLACK),
+    ...pair((s) => paint(new THREE.ConeGeometry(0.02, 0.04, 3).rotateZ(Math.PI).translate(s * 0.04, 0.35, 0.122), BLACK)),
+    ...pair((s) => paint(new THREE.ConeGeometry(0.006, 0.02, 3).translate(s * 0.008, 0.39, 0.122), BLACK)));
 }
 
 /** Accessories that hide the hair under them. */

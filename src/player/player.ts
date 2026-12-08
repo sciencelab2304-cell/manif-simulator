@@ -77,7 +77,8 @@ export class Player {
     this.kcc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setCharacterMass(police ? 110 : 75);
-    this.vm = new ViewModel(ctx.camera, police, gearOf(ctx.camp), lookSpec(ctx.camp).top);
+    const look = lookSpec(ctx.camp);
+    this.vm = new ViewModel(ctx.camera, police, { ...gearOf(ctx.camp), hand: look.hands }, look.top);
     this.kit = police ? new PoliceKit(this) : new ProtestKit(this);
     this.yaw = police ? Math.PI : 0;
   }

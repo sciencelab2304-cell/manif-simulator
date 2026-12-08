@@ -86,7 +86,7 @@ function openShop(start: Camp) {
   let tab: Camp = start, tried: Tried = {};
   const preview = () => showPreview($('shop-preview') as HTMLCanvasElement, tab, lookSpec(tab, tried), gearOf(tab, tried));
   const card = (id: string) => {
-    const i = item(id)!, own = owns(i), on = save.equipped[`${i.camp}.${i.slot}`] === i.id, trying = tried[i.slot] === i.id;
+    const i = item(id)!, own = owns(i), on = save.equipped[`${tab}.${i.slot}`] === i.id, trying = tried[i.slot] === i.id;
     const btn = on ? '<button class="ghost" data-act="equip" data-id="' + i.id + '">Retirer</button>'
       : own ? `<button data-act="equip" data-id="${i.id}">Équiper</button>`
       : i.level !== undefined ? `<button disabled>Niveau ${i.level}</button>`
@@ -96,7 +96,7 @@ function openShop(start: Camp) {
   panel('shop', () => `<h2>Boutique</h2>${wallet()}
     <p class="note">Touchez un objet pour l'essayer sur le personnage, faites glisser le personnage pour le tourner.</p>
     <div class="tabs">${(['protest', 'police'] as Camp[]).map((c) => `<button class="${c === tab ? '' : 'ghost'}" data-act="tab" data-camp="${c}">${CAMP_FR[c]}</button>`).join('')}</div>
-    ${(Object.keys(SLOT_FR) as Slot[]).map((slot) => `<h3>${SLOT_FR[slot]}</h3><div class="grid">${ITEMS.filter((i) => i.camp === tab && i.slot === slot).map((i) => card(i.id)).join('')}</div>`).join('')}
+    ${(Object.keys(SLOT_FR) as Slot[]).map((slot) => `<h3>${SLOT_FR[slot]}</h3><div class="grid">${ITEMS.filter((i) => (i.camp === tab || i.camp === 'all') && i.slot === slot).map((i) => card(i.id)).join('')}</div>`).join('')}
     <h3>Améliorations permanentes</h3>
     <p class="note">Valables dans les deux camps. En ligne, leur effet est plafonné au palier ${MULTI_CAP}, et l'hôte peut les couper (« partie équilibrée »).</p>
     ${UPGRADES.map((u) => {
@@ -107,8 +107,8 @@ function openShop(start: Camp) {
     const a = el.dataset.act, i = item(el.dataset.id ?? '');
     if (a === 'tab') { tab = el.dataset.camp as Camp; tried = {}; }
     else if (a === 'try' && i) tried[i.slot] = tried[i.slot] === i.id ? undefined : i.id;
-    else if (a === 'buy' && i) { buy(i); delete tried[i.slot]; }
-    else if (a === 'equip' && i) { toggleEquip(i); delete tried[i.slot]; }
+    else if (a === 'buy' && i) { buy(i, tab); delete tried[i.slot]; }
+    else if (a === 'equip' && i) { toggleEquip(i, tab); delete tried[i.slot]; }
     else if (a === 'up') buyUpgrade(UPGRADES.find((u) => u.id === el.dataset.id)!);
     preview();
   });

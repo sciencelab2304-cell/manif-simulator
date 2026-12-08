@@ -37,7 +37,7 @@ export function grant(coins: number, xp: number) {
     save.level++;
     save.coins += levelCoins(save.level);
     news.push(`Niveau ${save.level} : +${levelCoins(save.level)} ${CURRENCY}`);
-    for (const i of ITEMS) if (i.level === save.level) news.push(`Débloqué : ${i.name} (${i.camp === 'police' ? 'CRS' : 'manifestant'})`);
+    for (const i of ITEMS) if (i.level === save.level) news.push(`Débloqué : ${i.name} (${i.camp === 'all' ? 'les deux camps' : i.camp === 'police' ? 'CRS' : 'manifestant'})`);
     for (const m of MAPS) if (m.level === save.level) news.push(`Nouvelle carte : ${m.city}`);
   }
   persist();

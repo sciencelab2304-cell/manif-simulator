@@ -6,15 +6,15 @@ import { save, persist } from './save';
  * Shop catalogue and loadout: character skins per camp (outfit, head, face, back), weapon / equipment skins, permanent
  * upgrades in tiers. Items have a price in Pavés d'or, or unlock at a player level (then they are free).
  */
-export type Slot = 'outfit' | 'head' | 'face' | 'back' | 'weapon';
-export const SLOT_FR: Record<Slot, string> = { outfit: 'Tenues', head: 'Têtes', face: 'Visage', back: 'Dos', weapon: 'Armes et équipement' };
+export type Slot = 'hero' | 'outfit' | 'head' | 'face' | 'back' | 'weapon';
+export const SLOT_FR: Record<Slot, string> = { hero: 'Personnages', outfit: 'Tenues', head: 'Têtes', face: 'Visage', back: 'Dos', weapon: 'Armes et équipement' };
 
 /** How a skin changes a body (colours as 0xRRGGBB, accessories switched on / off); sent to the other players so they see it. */
-export interface LookSpec { top?: number; pants?: number; hands?: number; acc?: [number, number][]; off?: number[] }
+export interface LookSpec { top?: number; pants?: number; hands?: number; skin?: number; shoes?: number; acc?: [number, number][]; off?: number[] }
 /** First-person colours: weapon metal, hands (gloves), lighter. */
 export interface Gear { metal?: number; hand?: number; lighter?: number }
 
-export interface Item { id: string; camp: Camp; slot: Slot; name: string; price?: number; level?: number; look?: LookSpec; gear?: Gear; swatch: number }
+export interface Item { id: string; camp: Camp | 'all'; slot: Slot; name: string; price?: number; level?: number; look?: LookSpec; gear?: Gear; swatch: number }
 
 const H = ACC.helmet, HAIR = ACC.hair, PACK = ACC.pack, FLAG = ACC.flag, VEST = ACC.vest, A = ACC;
 const outfit = (camp: Camp, id: string, name: string, top: number, pants: number, cost: number | { level: number }): Item =>
@@ -26,7 +26,33 @@ const fun = (camp: Camp, slot: Slot, id: string, name: string, a: number, swatch
 const gear = (camp: Camp, id: string, name: string, g: Gear, cost: number | { level: number }): Item =>
   ({ id, camp, slot: 'weapon', name, gear: g, swatch: g.metal ?? g.hand ?? g.lighter ?? 0, ...(typeof cost === 'number' ? { price: cost } : cost) });
 
+/**
+ * A whole character, for both camps: body colours and its own head, back and chest pieces; it replaces the other
+ * clothes (not the gloves nor the weapon). Parodies of video-game and film characters, all drawn by the code.
+ */
+const hero = (id: string, name: string, cost: number | { level: number }, top: number, pants: number, hands: number, acc: [number, number][], more: LookSpec = {}): Item =>
+  ({ id, camp: 'all', slot: 'hero', name, look: { top, pants, hands, shoes: hands, acc, off: [H, HAIR, VEST, PACK, FLAG], ...more }, swatch: top, ...(typeof cost === 'number' ? { price: cost } : cost) });
+const W = 0xffffff, RED = 0xa8141c, BLK = 0x111114;
+
 export const ITEMS: Item[] = [
+  hero('h-spider', 'Spider-Manif', 1500, 0xc8141e, 0x1a3a8a, 0xc8141e, [[A.spider, W], [A.emblem, BLK]]),
+  hero('h-deadpave', 'Deadpavé', 1600, 0x9a1018, 0x9a1018, BLK, [[A.deadpool, W], [A.katanas, W]]),
+  hero('h-raphael', 'Raphaël des égouts', 1200, 0x4a8a2a, 0x4a8a2a, 0x4a8a2a, [[A.bandana, 0xc81a1a], [A.shell, W]], { skin: 0x4a8a2a }),
+  hero('h-michelange', 'Michel-Ange des égouts', { level: 12 }, 0x4a8a2a, 0x4a8a2a, 0x4a8a2a, [[A.bandana, 0xff8a1a], [A.shell, W]], { skin: 0x4a8a2a }),
+  hero('h-termina', 'Termina-Grève', 1300, 0x1a1a1a, 0x16161a, 0xd9a98a, [[A.shades, W], [HAIR, 0x1a1410]], { shoes: BLK }),
+  hero('h-gratos', 'Gratos, dieu de la grève', 1800, 0xd6d0c6, 0x5a3a22, 0xd6d0c6, [[A.kratos, W]], { skin: 0xd6d0c6, shoes: 0x3a2414 }),
+  hero('h-thanos', 'Thanos-Retraites', 2000, 0xb8902e, 0x2a4a9a, 0xc9a13b, [[A.thanos, W]], { skin: 0x7a5a9a }),
+  hero('h-peter', 'Peter Grèvin', 1100, 0xf2f2f2, 0x2f6a3a, 0xf0c8a8, [[A.peter, W], [HAIR, 0x4a3020]], { skin: 0xf0c8a8, shoes: BLK }),
+  hero('h-venin', 'Vénin', 1700, 0x0c0c12, 0x0c0c12, 0x0c0c12, [[A.venom, W], [A.emblem, 0xf4f4f4]]),
+  hero('h-ghost', 'Ghost Émeutier', 1900, 0x1c1a1a, 0x141414, BLK, [[A.skull, W]]),
+  hero('h-manifalo', 'Le Manifalorien', 2200, 0x6a6a62, 0x4a4a42, 0x5a3a22, [[A.mando, W], [A.cape, 0x6a4a2a]]),
+  hero('h-iron', 'Iron Manif', 2200, RED, RED, 0xc9a13b, [[A.iron, W], [A.reactor, W]]),
+  hero('h-gazor', 'Dark Gazor', 2500, BLK, BLK, BLK, [[A.vader, W], [A.chestBox, W], [A.cape, 0x0a0a0a]]),
+  hero('h-pavely', 'Pavély la banane', 1000, 0xf2d23a, 0xf2d23a, 0xf2d23a, [[A.banana, W]]),
+  hero('h-jack', 'Jack Squeletton', 1400, 0x161616, 0x161616, 0xf4f4f0, [[A.jack, W]], { skin: 0xf4f4f0, shoes: BLK }),
+  hero('h-choqueur', 'Le Choqueur', 1600, 0x5a2a7a, 0x5a2a7a, 0xf2f0ea, [[A.joker, W]], { skin: 0xf2f0ea, shoes: 0x2e8a3a }),
+  hero('h-batmanif', 'Batmanif', 2000, 0x5a5e64, 0x1a1a1e, BLK, [[A.bat, W], [A.batSign, W], [A.cape, 0x0e0e12]], { skin: 0xe0b090 }),
+  hero('h-michel', 'Michel Mayeurs', { level: 15 }, 0x26324a, 0x26324a, 0xd8b898, [[A.myers, W]], { shoes: BLK }),
   outfit('protest', 'p-kway', 'K-way jaune', 0xe8c21a, 0x2b2f3a, 150),
   outfit('protest', 'p-rouge', 'Gilet rouge', 0xc0251c, 0x22252c, { level: 2 }),
   outfit('protest', 'p-bleu', 'Bleu de travail', 0x2d4f8a, 0x2d4f8a, 200),
@@ -97,18 +123,19 @@ export type Tried = Partial<Record<Slot, string>>;
 /** What a camp wears in a slot: the tried item, else the equipped one. */
 const worn = (camp: Camp, slot: Slot, tried: Tried) => item(tried[slot] ?? save.equipped[`${camp}.${slot}`] ?? '');
 
-export function buy(i: Item) {
+/** Buys an item and puts it on in `camp` (an item for both camps is bought once). */
+export function buy(i: Item, camp: Camp) {
   if (owns(i) || i.price === undefined || save.coins < i.price) return false;
   save.coins -= i.price;
   save.owned.push(i.id);
-  save.equipped[`${i.camp}.${i.slot}`] = i.id;
+  save.equipped[`${camp}.${i.slot}`] = i.id;
   persist();
   return true;
 }
 
 /** Equips an owned item, or takes it off if it is already worn. */
-export function toggleEquip(i: Item) {
-  const key = `${i.camp}.${i.slot}`;
+export function toggleEquip(i: Item, camp: Camp) {
+  const key = `${camp}.${i.slot}`;
   if (!owns(i)) return;
   if (save.equipped[key] === i.id) delete save.equipped[key]; else save.equipped[key] = i.id;
   persist();
@@ -117,12 +144,14 @@ export function toggleEquip(i: Item) {
 /** The look of the local player for a camp (what the others see). */
 export function lookSpec(camp: Camp, tried: Tried = {}): LookSpec {
   const s: LookSpec = { acc: [] };
-  for (const slot of ['outfit', 'head', 'face', 'back'] as Slot[]) {
+  const h = worn(camp, 'hero', tried);
+  for (const slot of h ? ['hero'] as Slot[] : ['outfit', 'head', 'face', 'back'] as Slot[]) {
     const l = worn(camp, slot, tried)?.look;
     if (!l) continue;
-    if (l.top !== undefined) { s.top = l.top; s.pants = l.pants; }
-    if (l.acc) s.acc!.push(...l.acc);
-    if (l.off?.length) (s.off ??= []).push(...l.off);
+    const { acc, off, ...colours } = l;
+    Object.assign(s, colours);
+    if (acc) s.acc!.push(...acc);
+    if (off?.length) (s.off ??= []).push(...off);
   }
   const hand = gearOf(camp, tried).hand; // gloves show on the body too
   if (hand !== undefined) s.hands = hand;
@@ -133,6 +162,8 @@ export function dress(l: BodyLook, s?: LookSpec) {
   if (!s) return;
   if (s.top !== undefined) { l.top.setHex(s.top); l.pants.setHex(s.pants ?? s.top); }
   if (s.hands !== undefined) l.hands.setHex(s.hands);
+  if (s.skin !== undefined) l.skin.setHex(s.skin);
+  if (s.shoes !== undefined) l.shoes.setHex(s.shoes);
   for (const a of s.off ?? []) l.acc_on[a] = false;
   for (const [a, c] of s.acc ?? []) { l.acc_on[a] = true; l.acc[a].setHex(c); }
 }
